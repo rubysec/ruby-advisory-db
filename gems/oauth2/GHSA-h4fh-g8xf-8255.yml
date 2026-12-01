@@ -21,8 +21,9 @@ description: |
   - **Vulnerable**: `oauth2` `>= 2.0.22, < 2.1.0` (the header-only sanitizer was
     introduced by the 2.0.22 fix; versions `<= 2.0.21` are covered by
     CVE-2026-54603 itself).
-  - **Fixed**: `2.1.0`, which rejects cross-origin redirects by default before
-    any credential channel can be replayed.
+  - **Vulnerable on the 1.4.x line**: `oauth2` `>= 1.4.0, < 1.4.12`.
+  - **Fixed**: `1.4.12` and `2.1.0`. Version `2.1.0` rejects cross-origin
+    redirects by default before any credential channel can be replayed.
   - **2.0.26** ships the protection as an opt-in for compatibility: set
     `allow_cross_origin_redirects: false` on `OAuth2::Client.new` to get the
     2.1.0 behavior. On 2.0.26 with the default option value the client remains

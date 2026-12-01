@@ -13,6 +13,9 @@ description: |
   to load an encoding library of that name, which searches every directory on
   `$LOAD_PATH` before failing.
 
+  In Rack 2.2, the `ArgumentError` raised by the first unknown `charset` aborts
+  parsing after a single lookup.
+
   ## Impact
 
   Any application that parses multipart bodies through `Rack::Request#POST` or

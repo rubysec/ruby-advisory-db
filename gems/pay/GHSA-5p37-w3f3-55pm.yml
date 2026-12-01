@@ -1,13 +1,21 @@
 ---
 gem: pay
 ghsa: 5p37-w3f3-55pm
-url: https://github.com/pay-rails/pay/blob/v12.1.1/CHANGELOG.md#1211:~:text=GHSA-5p37-w3f3-55pm
+url: https://github.com/pay-rails/pay/security/advisories/GHSA-5p37-w3f3-55pm
 title: Webhook signature bypass for Paddle Billing in Pay
 date: 2026-10-06
 description: |
-  Paddle Billing webhooks now reject every request with a 400 when no signing
-  secret is configured. In 12.0.0 and 12.1.0 a missing or blank secret was used
-  as an empty HMAC key, so anyone could forge webhook events.
+  `Pay::Webhooks::PaddleBillingController#valid_signature?` computes an
+  HMAC-SHA256 signature using `Pay::PaddleBilling.signing_secret.to_s` as the
+  key. When the `PADDLE_BILLING_SIGNING_SECRET` environment variable and Rails
+  credentials are both unset, `signing_secret` returns `nil`, and `.to_s`
+  coerces it to an empty string. Forged Paddle Billing webhook events can pass
+  signature verification.
+
+  The `.to_s` coercion on `signing_secret` was introduced in commit 4773c97
+  ("Share one base controller across the five webhook controllers"), first
+  released in v12.0.0.
+cvss_v3: 8.2
 unaffected_versions:
   - "< 12.0.0"
 patched_versions:

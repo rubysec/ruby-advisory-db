@@ -68,12 +68,11 @@ description: |
     (gRPC PHP)
   - [GHSA-mm89-g5jq-mmfq](https://github.com/grpc/grpc/security/advisories/GHSA-mm89-g5jq-mmfq)
     (gRPC Objective-C)
-unaffected_versions:
-  - ">= 1.79, < 1.80"
+cvss_v4: 9.1
 patched_versions:
-  - ">= 1.78.2, < 1.79"
-  - ">= 1.80.1, < 1.81"
-  - ">= 1.81.2, < 1.82"
-  - ">= 1.82.3, < 1.83"
-  - ">= 1.83.2, < 1.84"
+  - ">= 1.78.2, < 1.80.0.a"
+  - ">= 1.80.1, < 1.81.0.a"
+  - ">= 1.81.2, < 1.82.0.a"
+  - ">= 1.82.3, < 1.83.0.a"
+  - ">= 1.83.2, < 1.84.0.a"
   - ">= 1.84.1"
