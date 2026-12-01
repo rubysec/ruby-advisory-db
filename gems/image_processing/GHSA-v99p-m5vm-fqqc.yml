@@ -1,0 +1,43 @@
+---
+gem: image_processing
+ghsa: v99p-m5vm-fqqc
+url: https://github.com/janko/image_processing/security/advisories/GHSA-v99p-m5vm-fqqc
+title: Command execution through MiniMagick option names
+date: 2026-11-21
+description: |
+  ### Impact
+
+  When MiniMagick loader or saver option names come from unsanitized user input,
+  an attacker can execute arbitrary shell commands.
+
+  The fix for CVE-2022-24720 (GHSA-cxf7-qrc5-9446) only covered `#apply`, so
+  applications that sanitize `#apply` input but pass user-controlled option
+  names to `#loader` or `#saver` remain vulnerable. Exploitation does not depend
+  on the web framework: this affects Rails, Sinatra, Hanami and plain Ruby
+  scripts or CLI tools alike. `ImageProcessing::Vips` is not affected.
+
+  ### Patches
+
+  The vulnerability has been fixed in version 2.0.1 of image_processing, which
+  dispatches loader/saver options with `public_send`. Later releases (2.0.3,
+  2.2.1) harden this path further, so upgrading to the latest version is
+  recommended.
+
+  ### Workarounds
+
+  Never pass user-controlled hash keys to `#loader` or `#saver`. If option names
+  need to come from user input, filter them against an allowlist of the options
+  you support:
+
+  ```rb
+  ALLOWED = %w[quality strip interlace]
+  options = params[:saver].to_h.select { |name, _| ALLOWED.include?(name) }
+
+  ImageProcessing::MiniMagick.source(file).saver(**options.transform_keys(&:to_sym)).call
+  ```
+cvss_v3: 9.8
+patched_versions:
+  - ">= 2.0.1"
+related:
+  cve:
+    - 2022-24720

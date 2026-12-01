@@ -1,0 +1,17 @@
+---
+gem: pay
+ghsa: 6mr3-672j-v5hf
+url: https://github.com/pay-rails/pay/blob/v12.1.1/CHANGELOG.md#1211:~:text=GHSA-6mr3-672j-v5hf
+title: Webhook signature bypass for Lemon Squeezy in Pay
+date: 2026-10-06
+description: |
+  Lemon Squeezy webhooks now reject every request with a 400 when no signing
+  secret is configured. In 12.0.0 and 12.1.0 a missing or blank secret was used
+  as an empty HMAC key, so anyone could forge webhook events.
+unaffected_versions:
+  - "< 12.0.0"
+patched_versions:
+  - ">= 12.1.1"
+related:
+  url:
+    - https://rubygems.org/gems/pay/versions/12.1.1
