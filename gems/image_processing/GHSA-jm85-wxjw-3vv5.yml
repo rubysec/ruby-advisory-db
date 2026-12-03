@@ -1,0 +1,44 @@
+---
+gem: image_processing
+ghsa: jm85-wxjw-3vv5
+url: https://github.com/janko/image_processing/security/advisories/GHSA-jm85-wxjw-3vv5
+title: Code execution through image_processing operation dispatch
+date: 2026-11-21
+description: |
+  ### Impact
+
+  When operations passed to `#apply` come from unsanitized user input, an
+  attacker can execute arbitrary Ruby code by going through the `#operation`
+  meta-builder.
+
+  This bypasses both the `public_send` fix for CVE-2022-24720 (1.12.2) and the
+  operation denylist added in 2.0.0. It affects both `ImageProcessing::Vips` and
+  `ImageProcessing::MiniMagick`, regardless of the web framework.
+
+  ### Patches
+
+  The vulnerability has been fixed in version 2.0.3 of image_processing, which
+  validates operation names at the point of dispatch, covering `#operation`,
+  `#method_missing` and nested `#send` calls. Version 2.2.1 replaces the
+  denylist with an allowlist of known operation owners, so upgrading to the
+  latest version is recommended.
+
+  ### Workarounds
+
+  Sanitize user input by allowing only a constrained set of operations before
+  passing them to `#apply`:
+
+  ```rb
+  ALLOWED = %w[resize_to_limit resize_to_fill strip]
+  operations = params[:operations]
+    .map { |operation| [operation[:name], *operation[:value]] }
+    .select { |name, *| ALLOWED.include?(name.to_s) }
+
+  ImageProcessing::Vips.apply(operations)
+  ```
+cvss_v3: 9.8
+patched_versions:
+  - ">= 2.0.3"
+related:
+  cve:
+    - 2022-24720

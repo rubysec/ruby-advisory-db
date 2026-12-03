@@ -1,0 +1,22 @@
+---
+gem: passenger
+ghsa: h72w-932f-78mf
+url: https://github.com/phusion/passenger/security/advisories/GHSA-h72w-932f-78mf
+title: Unauthenticated command execution in Passenger
+date: 2026-11-16
+description: |
+  ### Summary
+
+  Configuration-dependent unauthenticated command-execution vulnerability in
+  Passenger's Nginx and Apache frontend-to-Core metadata serialization.
+
+  ### Impact
+
+  unauthenticated OS command execution as the Passenger application account
+cvss_v3: 10.0
+patched_versions:
+  - ">= 6.2.2, < 7.0.0"
+  - ">= 7.0.1"
+related:
+  url:
+    - https://rubygems.org/gems/passenger/versions/6.2.2
