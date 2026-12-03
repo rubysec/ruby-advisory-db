@@ -1,0 +1,27 @@
+---
+gem: kobako
+ghsa: 26f3-4cp2-gg6m
+url: https://github.com/elct9620/kobako/security/advisories/GHSA-26f3-4cp2-gg6m
+title: Kobako sandbox escape through class-level methods
+date: 2026-11-16
+description: |
+  ### Impact
+
+  Arbitrary command execution in the host process, plus arbitrary host file
+  disclosure, by an untrusted guest script — requiring only the ability to run
+  one, which is the boundary kobako exists to enforce.
+
+  **Scope.** No deliberate capability grant is needed, but a bound Service must
+  return a bare `Class`/`Module` — a specific, non-default choice rather than a
+  default configuration.
+
+  ## Patches
+
+  - https://github.com/elct9620/kobako/commit/dc0035524f2a7b3eba3ec378f8f065c19a17660d
+  - https://github.com/elct9620/kobako/releases/tag/v0.23.0
+cvss_v3: 9.0
+patched_versions:
+  - ">= 0.23.0"
+related:
+  cve:
+    - 2026-55107

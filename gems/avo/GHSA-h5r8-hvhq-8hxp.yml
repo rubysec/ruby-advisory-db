@@ -1,0 +1,58 @@
+---
+gem: avo
+ghsa: h5r8-hvhq-8hxp
+url: https://github.com/avo-hq/avo/security/advisories/GHSA-h5r8-hvhq-8hxp
+title: Stored cross-site scripting in Avo tooltips and tags
+date: 2026-11-09
+description: |
+  ## Summary
+
+  Avo set up every `[data-tippy="tooltip"]` element with Tippy's
+  `allowHTML: true` and used the element's `title` attribute as the tooltip
+  content. The browser decodes the attribute before Tippy reads it, so text that
+  ERB had escaped turned back into markup. Tippy parsed that markup when it
+  built the tooltip, on page load and with no hover.
+
+  An app was exposed when it passed user-written text into a tooltip. In Avo
+  core that covers `badge: { title: }` on grid cards, `title:` in
+  `discreet_information`, `title` on custom controls, the `tooltip:` and
+  `label_tooltip:` field options, and custom markup that sets `title` with
+  `data-tippy="tooltip"`. Two Avo 4 gems also put record text there.
+  avo-collaboration shows reaction author names in a tooltip, and
+  avo-calendar_view shows event titles in one when `on_click` is `:show` or
+  `:edit`. The core upgrade fixes both.
+
+  The tags field had a second path. Its templates put the suggestion label and
+  the avatar URL into markup without escaping them, so a stored tag or
+  suggestion could run script too. The tags filter in avo-dynamic_filters had
+  the same templates.
+
+  ## Patches
+
+  Fixed in **avo 4.3.13** and **avo 3.34.1**.
+
+  Tooltips now render as text. A value renders as HTML only when it is a safe
+  string, such as `tag.strong(record.name)`, the output of `safe_join`, or the
+  result of `sanitize`. Custom markup can get the right attributes from
+  `avo_tooltip_attributes(value)`. Calling `.html_safe` on a string that holds
+  record text brings the bug back, and so does writing `data-tippy-allowHTML` by
+  hand.
+
+  Avo 3 apps that use avo-pro or avo-advanced also need **3.34.1** of avo-pro,
+  avo-advanced, avo-dashboards, avo-menu and avo-dynamic_filters, because they
+  pin the avo version exactly. Apps on the archived avo-audit_logging gem for
+  Avo 3 need **0.0.14**. Run `bundle update avo` together with those gems.
+
+  On Avo 4, update avo-ai (`4.3.0.beta.10`), avo-audit_logging (`4.3.2`),
+  avo-dashboards (`4.3.4`) and avo-dynamic_filters (`4.3.2`) along with core.
+  They follow the new rule, and avo-dynamic_filters also escapes its tags filter
+  templates. Older versions of these gems on the new core show literal markup in
+  a few tooltips.
+
+  Commits: avo-hq/avo@3ac72d38f (4.x), avo-hq/avo@4fbe99de1 (3.x).
+cvss_v3: 8.7
+unaffected_versions:
+  - "< 3.18.0"
+patched_versions:
+  - ">= 3.34.1, < 4.0.0.beta.1"
+  - ">= 4.3.13"

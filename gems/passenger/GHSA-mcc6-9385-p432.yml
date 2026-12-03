@@ -1,0 +1,27 @@
+---
+gem: passenger
+ghsa: mcc6-9385-p432
+url: https://github.com/phusion/passenger/security/advisories/GHSA-mcc6-9385-p432
+title: Passenger instance directory race can allow local privilege escalation
+date: 2026-11-16
+description: |
+  ### Summary
+
+  Time-of-check Time-of-use (TOCTOU) Race Condition and Improper Link Resolution
+  Before File Access and UNIX Symbolic Link (Symlink) Following in passenger.
+  Potentially leading to arbitrary file writes, permission modification, or
+  ownership change, which in turn makes a local privilege escalation very
+  likely.
+
+  ### Details
+
+  This is the same root-cause pattern fixed in CVE-2018-12029, which patched one
+  call site (then in the Nginx integration module) by switching to fchown() on
+  an open descriptor.
+cvss_v3: 8.2
+patched_versions:
+  - ">= 6.2.2, < 7.0.0"
+  - ">= 7.0.1"
+related:
+  cve:
+    - 2018-12029

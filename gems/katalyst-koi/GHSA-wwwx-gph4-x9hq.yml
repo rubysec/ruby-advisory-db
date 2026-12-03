@@ -1,0 +1,35 @@
+---
+gem: katalyst-koi
+ghsa: wwwx-gph4-x9hq
+url: https://github.com/katalyst/koi/security/advisories/GHSA-wwwx-gph4-x9hq
+title: Koi admin authentication bypass
+date: 2026-11-26
+description: |
+  ### Impact
+
+  An unauthenticated attacker could read and modify data through admin
+  controllers that rely on the middleware for authentication. This includes
+  controllers built into Koi, such as URL rewrites, well-known files, feature
+  flags, and background job and cache management, as well as most
+  application-defined admin controllers.
+
+  This affects all applications using Koi admin authentication on versions
+  4.14.0 up to but not including 5.13.3. The issue was introduced in 4.14.0,
+  when admin authentication moved from a controller `before_action` into Rack
+  middleware.
+
+  ### Patches
+
+  Fixed in 5.13.3. The middleware now normalises the request path the same way
+  the Rails router does before deciding whether authentication is required.
+
+  There are no plans to backport the fix to 4.x.
+
+  ### References
+
+  - Fix: https://github.com/katalyst/koi/commit/90094f48
+cvss_v3: 9.1
+unaffected_versions:
+  - "< 4.14.0"
+patched_versions:
+  - ">= 5.13.3"

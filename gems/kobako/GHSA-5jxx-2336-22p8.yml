@@ -1,0 +1,33 @@
+---
+gem: kobako
+ghsa: 5jxx-2336-22p8
+url: https://github.com/elct9620/kobako/security/advisories/GHSA-5jxx-2336-22p8
+title: Kobako sandbox escape through delegated objects
+date: 2026-11-16
+description: |
+  ## Impact
+
+  An attacker who controls guest Ruby and receives an affected Handle can
+  execute commands with the privileges and ambient access of the embedding host
+  Ruby process. This can expose the host filesystem, environment, credentials,
+  and network access that the Wasm guest is otherwise intended not to possess.
+
+  No default public network entry point or unconditional escape without a
+  host-supplied affected object is claimed.
+
+  ## Affected versions
+
+  0.25.0 is the first release published to RubyGems with the fix.
+
+  ## Patches
+
+  - https://github.com/elct9620/kobako/commit/e789a4e618643209f289ee664d36f256970c4d62
+    — refuse an explicit `method_missing` and refuse to wrap a `Delegator`
+  - https://github.com/elct9620/kobako/commit/3086d5b88a7f3a984fb5e93571d1ff66a8e55c2d
+    — expose only what a bound object defines itself
+  - https://github.com/elct9620/kobako/releases/tag/v0.25.0
+patched_versions:
+  - ">= 0.25.0"
+related:
+  cve:
+    - 2026-55107

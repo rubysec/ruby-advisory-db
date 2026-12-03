@@ -1,0 +1,39 @@
+---
+gem: rails_admin
+ghsa: 22g3-g835-fqqw
+url: https://github.com/railsadminteam/rails_admin/security/advisories/GHSA-22g3-g835-fqqw
+title: RailsAdmin arbitrary method invocation and field exposure
+date: 2026-10-05
+description: |
+  ### Impact
+  RailsAdmin's JSON and XML output did not respect the fields configured for the
+  model:
+
+  - **Arbitrary method invocation in export.**
+  - **Every attribute in the list and show JSON/XML.**
+
+  CSV export is not affected; it already checks requested fields against the
+  export configuration.
+
+  ### Patches
+  Upgrade to 3.3.1. JSON and XML output is now limited to the fields visible in
+  the relevant section:
+
+  - Export uses the export section's fields, and those of the associated models'
+    export sections for included associations. Names in the `schema` parameter
+    outside of these are ignored.
+  - The index and show actions use the list and show sections' fields
+    respectively, plus the foreign keys of the `belongs_to` associations shown.
+    Clients which relied on these returning every attribute will now receive
+    only these fields.
+
+  Note that `export_value` is still not applied to JSON and XML output. To keep
+  a value such as a password digest out of exports, exclude the field from the
+  export section rather than masking it with `export_value`.
+
+  ### References
+  - https://github.com/railsadminteam/rails_admin/issues/2709
+cvss_v3: 8.8
+patched_versions:
+  - ">= 3.3.1, < 4.0.0.beta"
+  - ">= 4.0.0.beta2"

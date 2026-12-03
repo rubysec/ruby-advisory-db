@@ -1,0 +1,32 @@
+---
+gem: rails_admin
+ghsa: qm4x-chm3-xppc
+url: https://github.com/railsadminteam/rails_admin/security/advisories/GHSA-qm4x-chm3-xppc
+title: RailsAdmin can bypass Pundit policy scopes
+date: 2026-10-05
+description: |
+  ### Summary
+
+  RailsAdmin Pundit adapter fails open on missing policy scope, unscoping
+  list/export/bulk-destroy record sets
+
+  ### Suggested fix
+
+  Fail closed when Pundit cannot produce a policy scope. Concrete direction:
+
+  ```ruby
+  def query(_action, abstract_model)
+    @controller.send(:policy_scope, abstract_model.model.all)
+  rescue ::Pundit::NotDefinedError
+    # Do not guess record ownership. Deny by returning an empty scope.
+    abstract_model.model.none
+  end
+  ```
+
+  If `none` is not supported for a given ORM, return the ORM-specific empty
+  criteria (for example, an empty `where` for ActiveRecord or `none` criteria
+  for Mongoid) or raise a RailsAdmin-friendly authorization failure instead.
+cvss_v3: 8.3
+patched_versions:
+  - ">= 3.3.1, < 4.0.0.beta"
+  - ">= 4.0.0.beta2"
