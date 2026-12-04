@@ -52,7 +52,7 @@ description: |
   Commits: avo-hq/avo@3ac72d38f (4.x), avo-hq/avo@4fbe99de1 (3.x).
 cvss_v3: 8.7
 unaffected_versions:
-  - "< 3.18.0"
+  - "< 3.18.0.a"
 patched_versions:
   - ">= 3.34.1, < 4.0.0.beta.1"
   - ">= 4.3.13"

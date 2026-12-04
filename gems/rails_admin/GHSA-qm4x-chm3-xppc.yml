@@ -10,22 +10,28 @@ description: |
   RailsAdmin Pundit adapter fails open on missing policy scope, unscoping
   list/export/bulk-destroy record sets
 
-  ### Suggested fix
+  ### Impact
 
-  Fail closed when Pundit cannot produce a policy scope. Concrete direction:
+  #### Attacker model
 
-  ```ruby
-  def query(_action, abstract_model)
-    @controller.send(:policy_scope, abstract_model.model.all)
-  rescue ::Pundit::NotDefinedError
-    # Do not guess record ownership. Deny by returning an empty scope.
-    abstract_model.model.none
-  end
-  ```
+  - Any authenticated user who can reach RailsAdmin and is allowed to perform
+    the relevant RailsAdmin action for a model at the model level (for
+    example, the Pundit policy returns `index?` and/or `destroy?` as true for
+    that model).
+  - Exploitation additionally requires that Pundit cannot provide a policy
+    scope for that model (so `policy_scope(...)` raises
+    `Pundit::NotDefinedError`).
 
-  If `none` is not supported for a given ORM, return the ORM-specific empty
-  criteria (for example, an empty `where` for ActiveRecord or `none` criteria
-  for Mongoid) or raise a RailsAdmin-friendly authorization failure instead.
+  Practical manifestation: applications often forget to define a Pundit
+  `Scope` (for example, no inner `Scope` class exists for the model policy).
+  In that case, RailsAdmin should not "guess" by returning every record.
+
+  The unscoped relation can expose records through list and export actions or
+  include records outside the intended scope in a bulk deletion.
+
+  ### Patches
+
+  Fixed in RailsAdmin 3.3.1 and 4.0.0.beta2.
 cvss_v3: 8.3
 patched_versions:
   - ">= 3.3.1, < 4.0.0.beta"

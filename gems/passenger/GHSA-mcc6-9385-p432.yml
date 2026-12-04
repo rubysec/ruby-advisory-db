@@ -18,6 +18,14 @@ description: |
   This is the same root-cause pattern fixed in CVE-2018-12029, which patched one
   call site (then in the Nginx integration module) by switching to fchown() on
   an open descriptor.
+
+  This is reachable when passenger_instance_registry_dir (or
+  PassengerInstanceRegistryDir / --instance-registry-dir /
+  instance_registry_dir, depending on integration) is configured to a location
+  where another local user has write access to the relevant parent directory —
+  the same precondition under which CVE-2018-12029 was accepted. The documented
+  defaults (the system temp directory, which is sticky-bit protected, or
+  /var/run/passenger-instreg on package installs) are not exposed to this issue.
 cvss_v3: 8.2
 patched_versions:
   - ">= 6.2.2, < 7.0.0"

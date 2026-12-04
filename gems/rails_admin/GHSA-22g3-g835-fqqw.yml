@@ -9,8 +9,14 @@ description: |
   RailsAdmin's JSON and XML output did not respect the fields configured for the
   model:
 
-  - **Arbitrary method invocation in export.**
-  - **Every attribute in the list and show JSON/XML.**
+  - **Arbitrary method invocation in export.** A user permitted to export but
+    not to delete can delete records.
+  - **Fields outside the export configuration.** Export can disclose fields
+    that are excluded from the configured export.
+  - **Every attribute in the list and show JSON/XML.** The index action's JSON
+    and XML responses and the show action's JSON response returned every
+    attribute, regardless of the list or show configuration. These require
+    only the index or show permission.
 
   CSV export is not affected; it already checks requested fields against the
   export configuration.
