@@ -1,0 +1,36 @@
+---
+gem: solidus_core
+ghsa: x943-j5hw-mr2w
+url: https://github.com/solidusio/solidus/security/advisories/GHSA-x943-j5hw-mr2w
+title: Stored cross-site scripting in Solidus product descriptions
+date: 2026-10-07
+description: |
+  ### Impact
+
+  Stored cross-site scripting (XSS) in storefront product descriptions. The
+  `Spree::ProductsHelper#product_description` helper (in `solidus_core`) renders
+  `Spree::Product#description` as raw, unescaped HTML in both branches,
+  including the default configuration where
+  `Spree::Config.show_raw_product_description` is `false`.
+
+  ### Patches
+
+  Fixed in `solidus_core` 4.7.2 and 4.6.4. The default branch now sanitizes the
+  description with an allowlist (stripping scripts and event handlers while
+  preserving basic formatting); the opt-in `show_raw_product_description = true`
+  branch is unchanged. Because the fix is in the core helper, upgrading the gem
+  fixes the product page with no storefront template changes. Stores using
+  `solidus_frontend` must also upgrade it to 4.7.2 or 4.6.4: its order details
+  use a separate helper with the same flaw. See
+  [GHSA-87gm-56c6-255g](https://github.com/solidusio/solidus_frontend/security/advisories/GHSA-87gm-56c6-255g).
+
+  ### Credit
+
+  Kyaw Myo Han ([@chrishsec](https://hackerone.com/chrishsec))
+  GitHub: https://github.com/ChrishSec
+  Website: https://chrishsec.com/
+  X: https://x.com/ChrishSec
+cvss_v3: 8.1
+patched_versions:
+  - ">= 4.6.4, < 4.7.0"
+  - ">= 4.7.2"

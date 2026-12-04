@@ -1,0 +1,38 @@
+---
+gem: rails_admin
+ghsa: qm4x-chm3-xppc
+url: https://github.com/railsadminteam/rails_admin/security/advisories/GHSA-qm4x-chm3-xppc
+title: RailsAdmin can bypass Pundit policy scopes
+date: 2026-10-05
+description: |
+  ### Summary
+
+  RailsAdmin Pundit adapter fails open on missing policy scope, unscoping
+  list/export/bulk-destroy record sets
+
+  ### Impact
+
+  #### Attacker model
+
+  - Any authenticated user who can reach RailsAdmin and is allowed to perform
+    the relevant RailsAdmin action for a model at the model level (for
+    example, the Pundit policy returns `index?` and/or `destroy?` as true for
+    that model).
+  - Exploitation additionally requires that Pundit cannot provide a policy
+    scope for that model (so `policy_scope(...)` raises
+    `Pundit::NotDefinedError`).
+
+  Practical manifestation: applications often forget to define a Pundit
+  `Scope` (for example, no inner `Scope` class exists for the model policy).
+  In that case, RailsAdmin should not "guess" by returning every record.
+
+  The unscoped relation can expose records through list and export actions or
+  include records outside the intended scope in a bulk deletion.
+
+  ### Patches
+
+  Fixed in RailsAdmin 3.3.1 and 4.0.0.beta2.
+cvss_v3: 8.3
+patched_versions:
+  - ">= 3.3.1, < 4.0.0.beta"
+  - ">= 4.0.0.beta2"
