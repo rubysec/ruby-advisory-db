@@ -1,0 +1,59 @@
+---
+gem: katello
+cve: 2026-56098
+ghsa: f6cg-x72x-c392
+url: https://github.com/advisories/GHSA-f6cg-x72x-c392
+title: Katello contains an authorization bypass vulnerability
+date: 2026-10-07
+description: |
+  A flaw was found in rubygem-katello. The RegistryProxiesController
+  in Katello contains an authorization bypass vulnerability due to an
+  execution fall-through in the registry_authorize filter. While the
+  application identifies unauthorized requests and triggers an error
+  response via the unauthorized method, it fails to halt the execution
+  of the current code path (missing return statement). This failure in
+  the control flow allows the application to proceed into subsequent
+  business logic and database validation filters. Consequently, the
+  application reveals its internal state through differential responses,
+  allowing an unprivileged attacker to enumerate valid Users,
+  Organizations, and Products across the entire instance.
+cvss_v3: 4.3
+unaffected_versions:
+  - "< 4.13.0"
+patched_versions:
+  - "~> 4.21.2"
+  - ">= 5.0.1"
+related:
+  url:
+    - https://nvd.nist.gov/vuln/detail/CVE-2026-56098
+    - https://rubygems.org/gems/katello/versions/5.0.1
+    - https://github.com/Katello/katello/compare/5.0.0...5.0.1
+    - https://rubygems.org/gems/katello/versions/4.21.2
+    - https://github.com/Katello/katello/compare/4.21.1.1...4.21.2
+    - https://github.com/Katello/katello/pull/11887
+    - https://github.com/Katello/katello/pull/11889
+    - https://github.com/Katello/katello/pull/11888
+    - https://theforeman.org/security.html#2026-56098
+    - https://projects.theforeman.org/issues/39844
+    - https://access.redhat.com/errata/RHSA-2026:74503
+    - https://access.redhat.com/security/cve/CVE-2026-56098
+    - https://bugzilla.redhat.com/show_bug.cgi?id=2490542
+    - https://access.redhat.com/errata/RHSA-2026:74504
+    - https://access.redhat.com/errata/RHSA-2026:74506
+    - https://access.redhat.com/errata/RHSA-2026:74505
+    - http://www.openwall.com/lists/oss-security/2026/10/07/3
+    - https://github.com/advisories/GHSA-f6cg-x72x-c392
+notes: |
+  - Unreviewed GHSA URL
+  - cvss_v3 in nvd.nist.gov and GHSA URLs.
+  - Openwall URL provided this:
+    - Affected versions: Katello 4.13.0 through 4.21.1.1, and 5.0.0
+    - CVSS: 6.5 (Moderate)
+    - CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N
+    - Fixed versions: Katello 4.21.2 and 5.0.1
+    - Credit: Guilherme Suckevicz
+    - References:
+      - Foreman Security: https://theforeman.org/security.html#2026-56098
+      - Redmine: https://projects.theforeman.org/issues/39844
+      - Fix: https://github.com/Katello/katello/pull/11887
+  - PRs found under Redmine URL.
