@@ -1,0 +1,73 @@
+---
+gem: katello
+cve: 2026-56097
+ghsa: mmq3-mv36-wfm7
+url: https://github.com/advisories/GHSA-mmq3-mv36-wfm7
+title: SQL injection in Registry Proxy via labels
+date: 2026-10-07
+description: |
+  A flaw was found in rubygem-katello. An SQL injection vulnerability
+  exists in the Red Hat Satellite Katello Registry Proxy. The
+  application fails to sanitize input parameters used in database
+  queries within the RegistryProxiesController. The methods
+  check_blob_push_org_label and get_matching_products_from_org take
+  user-supplied labels directly from the request path and interpolate
+  them into raw SQL fragments. This flaw is accessible to a user
+  with only the create_personal_access_tokens permission, even if the
+  user access is restricted, with no Organization or Location assigned.
+
+  ## Impact
+
+  Global Data Exfiltration: Low privileged users can bypass all logical
+  data separation and multi-tenancy restrictions to dump the entire
+  PostgreSQL database, including sensitive tables such as users and settings.
+
+  Vertical Privilege Escalation: By exfiltrating the users table,
+  password hashes for administrative accounts (e.g., admin) can be
+  recovered and cracked offline. No cleartext credentials were found,
+  other sensitive credentials such as PATs and session_id are also hashed.
+
+  The Ruby pg driver used by ActiveRecord does not support stacked queries.
+  This prevents the execution of direct DML/DDL statements (e.g., UPDATE,
+  INSERT, DROP) through this specific injection vector. Therefore,
+  the injection context is limited to SELECT statement fragments.
+cvss_v3: 6.5
+unaffected_versions:
+  - "< 4.13.0"
+patched_versions:
+  - "~> 4.21.2"
+  - ">= 5.0.1"
+related:
+  url:
+    - https://nvd.nist.gov/vuln/detail/CVE-2026-56097
+    - https://rubygems.org/gems/katello/versions/5.0.1
+    - https://github.com/Katello/katello/compare/5.0.0...5.0.1
+    - https://rubygems.org/gems/katello/versions/4.21.2
+    - https://github.com/Katello/katello/compare/4.21.1.1...4.21.2
+    - https://github.com/Katello/katello/pull/11887
+    - https://github.com/Katello/katello/pull/11889
+    - https://github.com/Katello/katello/pull/11888
+    - https://theforeman.org/security.html#2026-56097
+    - https://projects.theforeman.org/issues/39843
+    - https://access.redhat.com/errata/RHSA-2026:74503
+    - https://access.redhat.com/security/cve/CVE-2026-56097
+    - https://bugzilla.redhat.com/show_bug.cgi?id=2490543
+    - https://access.redhat.com/errata/RHSA-2026:74504
+    - https://access.redhat.com/errata/RHSA-2026:74506
+    - https://access.redhat.com/errata/RHSA-2026:74505
+    - http://www.openwall.com/lists/oss-security/2026/10/07/4
+    - https://github.com/advisories/GHSA-mmq3-mv36-wfm7
+notes: |
+  - Unreviewed GHSA URL
+  - cvss_v3 in nvd.nist.gov and GHSA URLs.
+  - Openwall URL provided this:
+    - Affected versions: Katello 4.13.0 through 4.21.1.1, and 5.0.0
+    - CVSS: 6.5 (Moderate)
+    - CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N
+    - Fixed versions: Katello 4.21.2 and 5.0.1
+    - Credit: Guilherme Suckevicz
+    - References:
+      - Foreman Security: https://theforeman.org/security.html#2026-56097
+      - Redmine: https://projects.theforeman.org/issues/39843
+      - Fix: https://github.com/Katello/katello/pull/11887
+  - PRs found under Redmine URL.
