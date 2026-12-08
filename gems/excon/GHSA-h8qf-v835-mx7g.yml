@@ -1,0 +1,35 @@
+---
+gem: excon
+ghsa: h8qf-v835-mx7g
+url: https://github.com/excon/excon/security/advisories/GHSA-h8qf-v835-mx7g
+title: Excon can forward sensitive headers across redirects
+date: 2026-10-28
+description: |
+  ### Summary
+
+  Before following redirects, the RedirectFollower middleware attempts to redact
+  sensitive headers, but does so in a case-sensitive way.
+
+  ### Details
+
+  Redaction only targets headers specifically match the casing in
+  https://github.com/excon/excon/blob/master/lib/excon/middlewares/redirect_follower.rb.
+
+  ### Impact
+
+  This could cause inadvertent leakage of sensitive data for users of the
+  RedirectFollower middleware in cases where the initial request has sensitive
+  information included in headers that do not match the current capitalization.
+
+  ### Patches
+
+  Patch exists and is released in v1.9.0
+
+  ### Workarounds
+
+  Users can backport the
+  [fix](https://github.com/excon/excon/commit/a49c4b59475d6a86339d2dbea80a606b853d1895)
+  to a custom redirect follower middleware.
+cvss_v3: 8.5
+patched_versions:
+  - ">= 1.9.0"

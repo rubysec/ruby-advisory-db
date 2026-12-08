@@ -1,0 +1,32 @@
+---
+gem: solidus_admin
+ghsa: g9c8-3mxq-rpgh
+url: https://github.com/solidusio/solidus/security/advisories/GHSA-g9c8-3mxq-rpgh
+title: Stored cross-site scripting in Solidus Admin purchased items
+date: 2026-10-07
+description: |
+  ### Impact
+
+  Stored cross-site scripting (XSS) in the admin customer "Items Purchased"
+  page. `SolidusAdmin::Users::Items::Component` (in `solidus_admin`) builds each
+  row's description from the product name, the variant's option type and option
+  value presentations, and the SKU, then marks the joined string `html_safe`
+  without escaping any of them.
+
+  ### Patches
+
+  Fixed in `solidus_admin` 0.4.1. All releases from 0.3.0 through 0.4.0 are
+  affected. The component now builds the description with `safe_join`, so the
+  product name, option text and SKU are escaped and only the `<br>` and
+  `<strong>` tags the component generates itself are trusted. The rendered
+  layout is unchanged, and upgrading the gem remediates every affected store
+  with no other changes.
+
+  ### Credits
+
+  TRAORE BADIA JEAN STEPHEN
+cvss_v3: 8.1
+unaffected_versions:
+  - "< 0.3.0"
+patched_versions:
+  - ">= 0.4.1"

@@ -1,0 +1,22 @@
+---
+gem: solidus_admin
+ghsa: 97hp-c986-727r
+url: https://github.com/solidusio/solidus/security/advisories/GHSA-97hp-c986-727r
+title: Stored cross-site scripting in Solidus Admin flash alerts
+date: 2026-11-05
+description: |
+  ### Summary
+
+  The `solidus_admin` alert component renders its message with `.html_safe`.
+
+  ### Work-around
+  If you're currently unable to upgrade, we recommend using the old
+  `solidus_backend` admin until you're able.
+
+  ### Impact
+
+  This vulnerability requires a malicious user with admin-level permissions to
+  manage stores.
+cvss_v3: 8.1
+patched_versions:
+  - ">= 0.5.1"

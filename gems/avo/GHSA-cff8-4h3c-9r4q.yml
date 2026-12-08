@@ -1,0 +1,53 @@
+---
+gem: avo
+ghsa: cff8-4h3c-9r4q
+url: https://github.com/avo-hq/avo/security/advisories/GHSA-cff8-4h3c-9r4q
+title: Avo media library exposes files outside authorized resources
+date: 2026-08-13
+description: |
+  ## Summary
+
+  `Avo::MediaLibraryController` exposes index, show, update, and destroy
+  endpoints for every `ActiveStorage::Blob` in the host application.
+
+  ## Impact
+
+  - **Confidentiality**: every file in `ActiveStorage` is enumerable and
+    downloadable by any Avo user.
+  - **Availability**: any blob can be permanently destroyed.
+
+  ## Patches
+
+  | Line | Fixed in |
+  | ---- | -------- |
+  | Avo 3 | **3.32.4** |
+  | Avo 4 | **4.1.7** |
+
+  ## Workarounds
+
+  Set `visible` to a block that returns `false` for users who should not reach
+  the Media Library:
+
+  ```ruby
+  # config/initializers/avo.rb
+  if defined?(Avo::MediaLibrary)
+    Avo::MediaLibrary.configure do |config|
+      config.visible = -> { Avo::Current.user.is_developer? }
+    end
+  end
+  ```
+
+  On an unpatched version this hides the sidebar item and the editor button but
+  leaves the routes reachable, so it is only a partial mitigation.
+  `config.enabled = false` disables the feature outright and is the complete
+  one.
+
+  Note that `visible` defaults to `true`: on a patched version an enabled Media
+  Library is still available to every user who can sign in to Avo until a block
+  is set.
+cvss_v3: 8.3
+unaffected_versions:
+  - "< 3.16.3"
+patched_versions:
+  - ">= 3.32.4, < 4.0.0.beta.1"
+  - ">= 4.1.7"
