@@ -311,7 +311,7 @@ module GitHub
     end
 
     def self.block_scalar_header?(line)
-      line.match?(/\A\s*(?:-\s+)?[^#]+:\s*[>|](?:[+-]?[1-9]|[1-9][+-]?)?\s*\z/)
+      line.match?(/\A\s*(?:-\s+)?[^#]+:\s*[>|](?:[+-]?[1-9]?|[1-9][+-])\s*\z/)
     end
 
     def self.yaml_round_trips?(yaml, data)

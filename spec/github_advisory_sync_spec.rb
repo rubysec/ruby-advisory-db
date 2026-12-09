@@ -70,6 +70,25 @@ RSpec.describe GitHub::GitHubAdvisory do
 
       expect(YAML.safe_load(yaml)).to eq(data)
     end
+
+    {
+      "|-" => "Affected methods:\n\n- uses the mapping's names",
+      "|+" => "Affected methods:\n\n- uses the mapping's names\n\n",
+      "|2-" => "  Affected methods:\n\n  - uses the mapping's names"
+    }.each do |header, description|
+      it "indents sequences after a #{header} description containing a list" do
+        data = {
+          "description" => description,
+          "unaffected_versions" => ["< 2.3.0"]
+        }
+
+        yaml = described_class.formatted_yaml(data)
+
+        expect(yaml).to include("description: #{header}\n")
+        expect(yaml).to include(%(unaffected_versions:\n  - "< 2.3.0"\n))
+        expect(YAML.safe_load(yaml)).to eq(data)
+      end
+    end
   end
 
   # Each line pairs a vulnerable range with its first patched version (nil when GitHub lists none).
