@@ -1,0 +1,87 @@
+---
+gem: protocol-rack
+ghsa: rqf6-ghmm-r36j
+url: https://github.com/socketry/protocol-rack/security/advisories/GHSA-rqf6-ghmm-r36j
+title: >-
+  Failed `rack.input` read leaves HTTP/1 connections open, allowing connection
+  and memory exhaustion
+date: 2026-12-13
+description: |
+  ## Summary
+
+  A client that sends an HTTP/1 request body and closes the connection before
+  sending all of it makes reading `rack.input` raise.
+  `Protocol::Rack::Input#read` let the error propagate without closing the
+  request body. With async-http's HTTP/1 server, which Falcon uses, the
+  connection is then never closed. Each such request leaks a socket, a fiber and
+  their memory in the worker permanently, so an unauthenticated client can
+  exhaust the worker's file descriptors or memory.
+
+  ## Details
+
+  After writing the response, async-http's HTTP/1 server waits for a request
+  body that has started being read to be closed. The code that reads the body is
+  responsible for reading it to the end or closing it. `Protocol::Rack::Input`
+  closed the body when a read reached the end. When a read raised, the error
+  propagated and the body stayed open:
+
+  - `EOFError`, when the client closes the connection early;
+  - a timeout error, when a read timeout is configured, e.g. `falcon serve
+    --timeout`.
+
+  The server wrote the error response and then waited indefinitely. The
+  connection stayed open after the client had gone, and the wait has no timeout.
+
+  The leak occurs with async-http 0.77.0 and later, which introduced this wait.
+  Requests whose body the application never reads are not affected, and neither
+  is HTTP/2.
+
+  ## Impact
+
+  Applications served by Falcon over HTTP/1 that read the request body are
+  affected. In Rails this includes the default middleware stack, so a default
+  Rails application is affected without any extra code:
+
+  - `Rack::MethodOverride` reads form POST bodies;
+  - parameter parsing reads JSON bodies;
+  - Active Storage direct uploads read upload bodies.
+
+  No authentication, malformed input or large payload is needed. Each leak costs
+  the attacker one short TCP connection, which sends the request headers and
+  optionally part of the body, then closes. Repeated requests exhaust the
+  worker's file descriptors, after which it stops accepting connections until
+  restarted. With high file descriptor limits, they exhaust its memory instead,
+  and the worker is killed and restarted repeatedly while the attack continues.
+  Ordinary clients that cancel uploads also leak connections.
+
+  Deployments are affected when HTTP/1 reaches Falcon with the request body
+  streamed:
+
+  - directly, e.g. `falcon serve`, `falcon host` with an HTTP/1 endpoint, or
+    `bin/rails server`;
+  - or through a proxy that streams request bodies, such as thruster, Caddy or
+    Traefik with default settings, nginx with `proxy_request_buffering off`, or
+    HAProxy in TCP mode.
+
+  Not affected:
+
+  - nginx with its default request buffering;
+  - kamal-proxy as Kamal 2 deploys it;
+  - HAProxy in HTTP mode;
+  - `falcon virtual`'s default HTTP/2 connection to the application.
+
+  ## Mitigation
+
+  - Update to protocol-rack 0.23.1, which closes the request body when reading
+    `rack.input` fails (https://github.com/socketry/protocol-rack/pull/43).
+  - Put a proxy that buffers request bodies in front of Falcon, such as nginx
+    with its default `proxy_request_buffering on`, kamal-proxy with request
+    buffering, or HAProxy in HTTP mode.
+cvss_v3: 7.5
+patched_versions:
+  - ">= 0.23.1"
+related:
+  url:
+    - https://github.com/socketry/protocol-rack/security/advisories/GHSA-rqf6-ghmm-r36j
+    - https://github.com/socketry/protocol-rack/pull/43
+    - https://github.com/socketry/protocol-rack/releases/tag/v0.23.1
