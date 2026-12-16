@@ -375,5 +375,7 @@ rm -f \
        gems/rails-html-sanitizer/CVE-2026-128068.yml \
        gems/rails-html-sanitizer/CVE-2026-128069.yml
 
+# 12/16/2026: GHSA-mm89-g5jq-mmfq (Objective C) (Not ruby lang or gem)
+
 # 11/18/2026: Ruby-Central/cfp-app software/NOT A GEM or language/Unreviewed
 # https://github.com/advisories/GHSA-rwg8-28hv-mwx6
