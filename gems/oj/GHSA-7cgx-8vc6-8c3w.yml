@@ -15,8 +15,6 @@ description: |
   resolution then blocks permanently on that mutex. Because the mutex
   is held while the thread holds the GVL, this can stall the entire
   Ruby process.
-unaffected_versions:
-  - "< 3.13.0"
 patched_versions:
   - ">= 3.17.7"
 related:
