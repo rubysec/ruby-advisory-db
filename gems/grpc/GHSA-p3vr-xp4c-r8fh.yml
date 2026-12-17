@@ -76,3 +76,15 @@ patched_versions:
   - ">= 1.82.3, < 1.83.0.a"
   - ">= 1.83.2, < 1.84.0.a"
   - ">= 1.84.1"
+related:
+  url:
+    - https://rubygems.org/gems/grpc/versions/1.84.1
+    - https://github.com/grpc/grpc/releases/tag/v1.84.1
+    - https://emudhra.we-have-a-problem.com
+    - https://groups.google.com/a/mozilla.org/g/dev-security-policy/c/0R3XLJL6FuE/m/0XofdebrAAAJ
+    - https://github.com/grpc/grpc/security/advisories/GHSA-p3vr-xp4c-r8fh
+notes: |
+  - No CVE from GHSA URL.
+  - cvss_v4 from GHSA URL.
+  - Provided rubygems and /tag/ related/url's for only latest release.
+  - Did minimium change to advisory.
