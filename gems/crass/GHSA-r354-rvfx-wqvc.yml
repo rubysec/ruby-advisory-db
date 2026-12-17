@@ -1,0 +1,110 @@
+---
+gem: crass
+ghsa: r354-rvfx-wqvc
+url: https://github.com/rgrove/crass/security/advisories/GHSA-r354-rvfx-wqvc
+title: Incorrect serialization of adjacent tokens enables CSS sanitizer bypass
+date: 2026-12-14
+description: |
+  ### Summary
+
+  When Crass serialized a parse tree with `Crass::Parser.stringify`, tokens
+  that had been separated only by something absent from the output (such as a
+  discarded comment) were written directly next to each other. A browser could
+  then tokenize the CSS differently than Crass had. For example, `u/**/rl(…)`
+  was serialized as `url(…)`. CSS sanitizers that parse untrusted CSS with
+  Crass, inspect or filter the tree, and then serialize it with `stringify`
+  could be tricked into passing through URLs, functions, at-rules, or
+  declarations that they would otherwise have removed, but that a browser
+  would then parse and apply.
+
+  ### Details
+
+  `stringify` serializes each token from its original raw text. Tokens that
+  weren't adjacent in the original CSS could become adjacent in the output
+  when:
+
+  - comments were discarded during parsing (the default unless
+    `:preserve_comments` is enabled)
+  - comments were excluded during serialization with `:exclude_comments`
+  - a comment was in an at-rule prelude (these are always discarded, even with
+    `:preserve_comments`)
+  - a node between them was removed from the tree, or was an `:error` node,
+    which serializes as nothing
+
+  Adjacent tokens can fuse into different tokens:
+
+  - `background:u/**/rl(javascript:alert(1))` was serialized as
+    `background:url(javascript:alert(1))`, turning an ident and a function
+    into a URL.
+  - `express/**/ion(…)` became `expression(…)`, and `url/**/(…)` became
+    `url(…)`.
+  - `@im/**/port "…";` became `@import "…";`.
+  - `u\72/**/ l(…)` became `u\72 l(…)`. The hex escape consumes the following
+    space, so this is also read as `url(…)`.
+  - `content:"a" //**/* "*/;position:fixed"` became `content:"a" /*
+    "*/;position:fixed"`. Here `/*` opens a comment that ends inside the
+    string, exposing the string's contents as CSS.
+
+  A few related problems had the same effect. At-rule names were serialized
+  unescaped (so `@a\{` was serialized as `@a{`), and removing the newline
+  after a bad string or `\` delim let that token continue into whatever
+  followed it.
+
+  This bug has existed in every released version of Crass.
+
+  ### Impact
+
+  Crass by itself only produces CSS that doesn't match its parse tree. The
+  security impact is on CSS sanitizers that use Crass to decide what to allow
+  and then serialize the result.
+
+  - **Sanitize** 7.0.3 and earlier are affected when CSS comments aren't
+    allowed (`allow_comments: false`). URLs that bypass the `protocols`
+    allowlist (such as `u/**/rl(javascript:…)` or `u/**/rl(//evil.example/…)`)
+    pass through, as do declarations smuggled out of strings (such as
+    `position: fixed`). Sanitize 7.0.4 and later aren't affected because they
+    separate these tokens themselves (GHSA-gvjx-gg7f-4rjq).
+  - **Loofah** (and therefore **rails-html-sanitizer**) can output `url()`
+    tokens inside allowlisted functions such as `calc()`. We didn't find a way
+    to make a browser load these URLs.
+
+  Smuggled CSS can be used to load attacker-controlled external resources (for
+  tracking or CSS-based data exfiltration) and for UI redress such as
+  clickjacking or phishing overlays. `expression()` only affects legacy
+  versions of Internet Explorer. This vulnerability doesn't allow script
+  execution in modern browsers.
+
+  ### Patches
+
+  Fixed in Crass 1.0.10. Tokens that would otherwise fuse are now separated:
+  an empty comment (`/**/`) is inserted between them, or a newline after a bad
+  string or `\` delim. At-rule names are now escaped when serialized.
+  Unmodified trees serialize exactly as before.
+
+  Users of Sanitize, Loofah, rails-html-sanitizer, or any other library that
+  uses Crass to sanitize CSS should upgrade Crass to 1.0.10 or later.
+
+  ### Workarounds
+
+  Sanitize users can upgrade to Sanitize 7.0.4 or later.
+
+  For other uses there's no complete workaround. Parsing with
+  `:preserve_comments => true` and not using `:exclude_comments` avoids most
+  cases. It doesn't cover comments in at-rule preludes or nodes removed from
+  the tree.
+
+  ### Credit
+
+  Thanks to Lukasz Mikula of Monethic (@0xluk3) for reporting this
+  vulnerability.
+cvss_v4: 5.3
+patched_versions:
+  - ">= 1.0.10"
+related:
+  url:
+    - https://rubygems.org/gems/crass/versions/1.0.10
+    - https://github.com/rgrove/crass/blob/v1.0.10/HISTORY.md#1010-2026-12-14
+    - https://github.com/rgrove/crass/security/advisories/GHSA-r354-rvfx-wqvc
+notes: |
+  - No CVE from GHSA URL.
+  - cvss_v4 from GHSA URL.
