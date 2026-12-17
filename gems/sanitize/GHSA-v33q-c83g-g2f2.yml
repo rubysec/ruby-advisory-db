@@ -1,0 +1,110 @@
+---
+gem: sanitize
+ghsa: v33q-c83g-g2f2
+url: https://github.com/rgrove/sanitize/security/advisories/GHSA-v33q-c83g-g2f2
+title: "`Sanitize#node!` may leave unsanitized content that allows XSS"
+date: 2026-12-08
+description: |
+  ### Summary
+
+  `Sanitize#node!` and `Sanitize.node!` can leave unsanitized HTML in their
+  output, which can lead to cross-site scripting. This can happen when they're
+  given any of the following:
+
+  - an element that isn't the root of its document or fragment,
+  - a node from inside a custom transformer,
+  - a node without a parent,
+  - a tree that was built or modified with Nokogiri's API.
+
+  This affects Sanitize 3.0.0 through 7.0.3 and is fixed in Sanitize 7.0.4.
+  Sanitizing an HTML string with `Sanitize.fragment` or `Sanitize.document`
+  isn't affected.
+
+  ### Impact
+
+  An application is affected if it passes untrusted content to `node!` in any
+  of these ways:
+
+  - it calls `node!` on an element that isn't the root of its document or
+    fragment,
+  - it calls `node!` from a custom transformer,
+  - it calls `node!` on a node without a parent,
+  - it calls `node!` on a tree that it built or modified with Nokogiri's API.
+
+  If so, an attacker can inject arbitrary HTML, including JavaScript that runs
+  in the context of the site that displays the sanitized HTML (cross-site
+  scripting).
+
+  **Not affected:**
+
+  - Applications that only sanitize HTML strings with `Sanitize.fragment`,
+    `Sanitize.document`, `Sanitize#fragment`, or `Sanitize#document`, and
+    don't call `node!` from custom transformers.
+
+  - Calls to `node!` on the document or fragment node returned by parsing
+    untrusted HTML (for example, `Nokogiri::HTML5.fragment(html)`), if the
+    tree hasn't been modified with Nokogiri's API before it's sanitized.
+
+  ### Patches
+
+  Sanitize 7.0.4 fixes all three variants:
+
+  - **Removed elements:** When `node!` removes the node it was given, the
+    children that take its place are now sanitized.
+
+  - **Raw text end tags:** Sanitize now removes the contents of a raw text
+    element whose text contains that element's end tag.
+
+  - **Comments and processing instructions:**
+    - Comments that would end early when serialized are now always removed.
+    - Processing instructions are now always removed.
+    - Either kind of node without a parent is emptied instead.
+
+  - **Namespaces and letter case:**
+    - A `<style>` element is now renamed to lowercase `<style>`.
+    - An element in a namespace other than HTML, MathML, or SVG is now
+      removed.
+
+  - **Elements without a parent:**
+    - An element without a parent is now moved into the HTML namespace before
+      it's sanitized, unless it's a `<math>` or `<svg>` element.
+    - If such an element isn't allowlisted, its attributes are removed. Its
+      contents are also removed if `remove_contents` applies to it, if it's a
+      raw text element like `<script>`, or if it's a `<math>` or `<svg>`
+      element.
+
+  ### Workarounds
+
+  If you can't upgrade right away:
+
+  - Instead of calling `node!` on an element, serialize it and sanitize the
+    string with `Sanitize.fragment`. Then replace the element with the result.
+
+  - Don't call `node!` from custom transformers.
+
+  - If you build or modify a tree with Nokogiri's API, serialize it to a
+    string first and sanitize that string with `Sanitize.fragment` or
+    `Sanitize.document`. Don't call `node!` on the tree directly.
+
+  ### Credits
+
+  Thanks to Fabio Gritti, Artiphishell (https://www.artiphishell.com/) and
+  Praneeth Bala, UCSB SecLab for reporting this issue.
+
+  ### References
+
+  - [HTML Standard: Serializing HTML fragments](https://html.spec.whatwg.org/multipage/parsing.html#serialising-html-fragments)
+  - [HTML Standard: Comments](https://html.spec.whatwg.org/multipage/syntax.html#comments)
+cvss_v4: 5.3
+unaffected_versions:
+  - "< 3.0.0"
+patched_versions:
+  - ">= 7.0.4"
+related:
+  url:
+    - https://rubygems.org/gems/sanitize/versions/7.0.4
+    - https://github.com/rgrove/sanitize/blob/main/CHANGELOG.md#704-2026-12-08
+    - https://github.com/rgrove/sanitize/security/advisories/GHSA-v33q-c83g-g2f2
+notes: |
+  - No CVE from GHSA URL.
+  - cvss_v4 from GHSA URL.

@@ -1,0 +1,81 @@
+---
+gem: sanitize
+ghsa: c48c-gjq9-vcq5
+url: https://github.com/rgrove/sanitize/security/advisories/GHSA-c48c-gjq9-vcq5
+title: CSS URL protocol allowlist can be bypassed via `var()` and
+  other functions in `image-set()`
+date: 2026-12-01
+description: |
+  ## Summary
+
+  When Sanitize is configured to allow CSS and restricts CSS URLs with
+  `css[:protocols]`, an attacker can make the user's browser load an image
+  from a URL that the allowlist doesn't allow. To do this, the attacker places
+  the URL inside a substitution function like `var()` within an image function
+  like `image-set()`. This affects all Sanitize versions before 7.0.3 and is
+  fixed in Sanitize 7.0.3.
+
+  ## Impact
+
+  An attacker can make a user's browser load images from URLs that the CSS
+  protocol allowlist was meant to block. For example, they could track when
+  content is viewed, reveal the viewer's IP address to a third party, or load
+  insecure `http` content on an `https` page.
+
+  This issue doesn't allow script execution, and it doesn't let an attacker
+  use CSS properties that aren't allowlisted.
+
+  **Not affected:**
+
+  - Sanitize's built-in `DEFAULT`, `RESTRICTED`, and `BASIC` configs, which
+    don't allow CSS.
+
+  - Configs that allow CSS but don't allow any properties that accept images.
+
+  The built-in `RELAXED` config is technically affected, but it already allows
+  `http`, `https`, and relative URLs, so the bypass only adds other protocols
+  such as `data:` and gives an attacker very little additional capability.
+  Applications at risk are mainly those whose custom configs allow CSS but
+  restrict `css[:protocols]` more tightly than `RELAXED` does.
+
+  ## Patches
+
+  Sanitize 7.0.3 removes CSS properties that contain an image function if the
+  image function contains either of the following at any depth:
+
+  - A string with a disallowed URL. MIME types in `type()` aren't treated as
+    URLs.
+
+  - A substitution function: `var()`, `attr()`, `env()`, `if()`, `inherit()`,
+    or a custom `--*()` function.
+
+  As a result, some legitimate but uncommon CSS is now removed, such as
+  `image-set(linear-gradient(var(--c), red) 1x)`.
+
+  As a defense-in-depth measure, Sanitize 7.0.3 also checks URLs in the CSS
+  `src()` function against the protocol allowlist, just as it does for
+  `url()`. No browsers currently support `src()`.
+
+  ## Workarounds
+
+  If you can't upgrade right away, remove the properties that accept images
+  from `css[:properties]`. These include `background`, `background-image`,
+  `border-image`, `border-image-source`, `content`, `cursor`, `list-style`,
+  `list-style-image`, `mask`, `mask-image`, and their `-webkit-` prefixed
+  equivalents.
+
+  ## References
+
+  - [CSS Images Module Level 4: `image-set()` notation](https://drafts.csswg.org/css-images-4/#image-set-notation)
+  - [CSS Custom Properties for Cascading Variables Module Level 2: Using cascading variables: the `var()` notation](https://drafts.csswg.org/css-variables-2/#using-variables)
+cvss_v4: 5.3
+patched_versions:
+  - ">= 7.0.3"
+related:
+  url:
+    - https://rubygems.org/gems/sanitize/versions/7.0.3
+    - https://github.com/rgrove/sanitize/blob/main/CHANGELOG.md#703-2026-12-01
+    - https://github.com/USER/REPO/security/advisories/GHSA-xxxx-xxxx-xxxx
+notes: |
+  - No CVE in GHSA URL.
+  - cvss_v4 from GHSA URL.
