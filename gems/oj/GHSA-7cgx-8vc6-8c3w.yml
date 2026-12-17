@@ -27,7 +27,6 @@ related:
     - https://github.com/advisories/GHSA-7cgx-8vc6-8c3w
 notes: |
   - Unreviewed GHSA advisory
-  - No CVE from GHSA URL.
   - No cvss values from nvd.nist.gov or GHSA URL.
   - Found PR#1108 in 3.17.7's CHANGELOG.
   - Found "3.13.0" in medium URL.
