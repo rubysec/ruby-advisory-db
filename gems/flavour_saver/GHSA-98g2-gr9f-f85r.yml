@@ -1,0 +1,30 @@
+---
+gem: flavour_saver
+ghsa: 98g2-gr9f-f85r
+url: https://github.com/FlavourSaver/FlavourSaver/security/advisories/GHSA-98g2-gr9f-f85r
+title: Arbitrary code execution in FlavourSaver via template method dispatch
+date: 2026-08-05
+description: |
+  FlavourSaver resolved a bare Handlebars identifier by calling public_send
+  on the rendering context. Ruby's metaprogramming methods (instance_eval,
+  send, instance_exec and friends) are public on every object, so a template
+  containing {{instance_eval "..."}} executed arbitrary Ruby in the host
+  application's process. Anyone who can author or edit a template can run
+  code as the application.
+
+  Every released version up to and including 4.0.0 is affected, including
+  releases published after the incomplete 2014 fix (OSVDB-110796).
+
+  Arbitrary Ruby execution runs with the privileges of the application
+  process: disclosure of secrets and database contents, modification of
+  application state, and command execution on the host. The precondition is
+  that template source is attacker-controlled.
+
+  Fixed in 4.0.1. Note that the 4.0.1 fix was itself later found incomplete;
+  see GHSA-xj2f-r7rp-rcgh, fixed in 4.0.3 and 5.0.1. Upgrade past both.
+cvss_v3: 9.8
+patched_versions:
+  - ">= 4.0.1"
+related:
+  url:
+    - https://github.com/FlavourSaver/FlavourSaver/security/advisories/GHSA-xj2f-r7rp-rcgh

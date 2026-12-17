@@ -1,0 +1,35 @@
+---
+gem: flavour_saver
+ghsa: xj2f-r7rp-rcgh
+url: https://github.com/FlavourSaver/FlavourSaver/security/advisories/GHSA-xj2f-r7rp-rcgh
+title: Arbitrary code execution in FlavourSaver via template context switching
+date: 2026-12-16
+description: |
+  The fix for GHSA-98g2-gr9f-f85r, released in 4.0.1, was incomplete. An
+  attacker who can control the content of a FlavourSaver template can still
+  execute arbitrary code. This does not require ActiveSupport or Rails,
+  though ActiveSupport makes it easier.
+
+  A malicious template can run shell commands, read files and disclose
+  environment variables with the privileges of the rendering process. You
+  are affected if untrusted users can write or edit the templates your
+  application renders, such as user-customizable emails or pages. Passing
+  untrusted data to a template you wrote yourself is not affected.
+
+  Method calls were checked against the wrapper around the template context,
+  not the object that received the call, so any call that reached a sensitive
+  object was unguarded. A template can reach one via a block helper (such as
+  #with or #each), a plain dotted method chain, or a subexpression; the object
+  reached can be a class or module (for example via ActiveSupport's
+  constantize) or executable code built from core Ruby alone.
+
+  Fixed in 4.0.3 (4.x line) and 5.0.1 (5.x line). There is no complete
+  workaround; if you cannot upgrade, do not render templates from untrusted
+  sources.
+cvss_v3: 9.8
+patched_versions:
+  - "~> 4.0.3"
+  - ">= 5.0.1"
+related:
+  url:
+    - https://github.com/FlavourSaver/FlavourSaver/security/advisories/GHSA-98g2-gr9f-f85r
