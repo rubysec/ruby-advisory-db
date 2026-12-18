@@ -1,0 +1,63 @@
+---
+gem: jruby-jars
+platform: jruby
+ghsa: jwmh-hw8c-qhhg
+url: https://github.com/jruby/jruby/security/advisories/GHSA-jwmh-hw8c-qhhg
+title: Character length methods in jcodings return 0 for multibyte
+  Emacs-Mule sequences, leading to infinite loops in JRuby
+  character-traversal methods
+date: 2026-12-08
+description: |
+  ## Summary
+
+  Due to a bug in the jcodings library, JRuby can hang indefinitely
+  when string methods process valid multibyte Emacs-Mule,
+  stateless-ISO-2022-JP, and stateless-ISO-2022-JP-KDDI text. If this
+  data comes from a remote source, an attacker can use this to remotely
+  trigger a DoS when the server passes encoded request data directly
+  to the application.
+
+  ## Impact
+
+  This is a denial-of-service vulnerability impacting applications on
+  an affected JRuby version that apply an attacker-controlled character
+  set to untrusted input (creating strings in Emacs-Mule,
+  stateless-ISO-2022-JP or stateless-ISO-2022-JP-KDDI) and then process
+  that input with String#tr, #tr_s, #delete, #squeeze or #count, which
+  loop forever, or #codepoints, which allocates until memory runs out.
+
+  When the input arrives over a network, this is remotely exploitable:
+  repeated attacks can occupy all server threads or exhaust available
+  memory, leading to denial of service or termination of the process.
+
+  For example, Rack's multipart form parser applies the charset a client
+  specifies for each form field, so Rack-based web applications (including
+  Rails and Sinatra) may receive request parameters or request bodies
+  in these encodings. Similarly, some HTTP client and email libraries
+  apply the charset declared by a remote server or message sender to
+  request and response bodies and message parts.
+
+  Affected servers can work around this issue by upgrading jcodings to
+  1.0.65 or later (which may require rewriting the contents of a
+  bundled JRuby jar file), by modifying Rack to reject non-UTF-8
+  charsets (as seen in this Rails patch: rails/rails#59872), or by
+  configuring the surrounding server to handle such content (such as
+  using a ServletFilter to preprocess the request for jruby-rack applications).
+cvss_v4: 8.2
+patched_versions:
+  - "~> 9.4.16, >= 9.4.16.1"
+  - "~> 10.0.8, >= 10.0.8.1"
+  - ">= 10.1.3.1"
+related:
+  url:
+    - https://rubygems.org/gems/jruby-jars/versions/10.1.3.1
+    - https://github.com/jruby/jruby/releases/tag/10.1.3.1
+    - https://github.com/jruby/jcodings/releases/tag/jcodings-1.0.65
+    - https://github.com/rails/rails/pull/59872
+    - https://github.com/jruby/jruby/security/advisories/GHSA-jwmh-hw8c-qhhg
+notes: |
+  - No CVE from GHSA URL.
+  - cvss_v4 from GHSA URL.
+  - date from GHSA URL.
+  - Added most-recent /gems/ URL to "related:"/"url:" list.
+  - jcodings and rails PR were mentioned in description so added URLs.
