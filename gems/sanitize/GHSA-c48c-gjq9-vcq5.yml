@@ -75,7 +75,7 @@ related:
   url:
     - https://rubygems.org/gems/sanitize/versions/7.0.3
     - https://github.com/rgrove/sanitize/blob/main/CHANGELOG.md#703-2026-12-01
-    - https://github.com/USER/REPO/security/advisories/GHSA-xxxx-xxxx-xxxx
+    - https://github.com/rgrove/sanitize/security/advisories/GHSA-c48c-gjq9-vcq5
 notes: |
   - No CVE in GHSA URL.
   - cvss_v4 from GHSA URL.
