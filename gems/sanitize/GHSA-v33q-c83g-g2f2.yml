@@ -47,7 +47,7 @@ description: |
 
   ### Patches
 
-  Sanitize 7.0.4 fixes all three variants:
+  Sanitize 7.0.4 fixes the issue with these changes:
 
   - **Removed elements:** When `node!` removes the node it was given, the
     children that take its place are now sanitized.
