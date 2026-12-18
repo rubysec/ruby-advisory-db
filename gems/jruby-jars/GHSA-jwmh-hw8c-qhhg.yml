@@ -6,7 +6,7 @@ url: https://github.com/jruby/jruby/security/advisories/GHSA-jwmh-hw8c-qhhg
 title: Character length methods in jcodings return 0 for multibyte
   Emacs-Mule sequences, leading to infinite loops in JRuby
   character-traversal methods
-date: 2026-12-03
+date: 2026-12-08
 description: |
   ## Summary
 
