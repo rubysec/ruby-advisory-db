@@ -1,0 +1,33 @@
+---
+gem: oj
+cve: 2026-133859
+ghsa: 7cgx-8vc6-8c3w
+url: https://github.com/advisories/GHSA-7cgx-8vc6-8c3w
+title: Mutex Deadlock in Oj
+date: 2026-12-14
+description: |
+  In ext/oj/intern.c, oj_class_intern() acquires class_hash.mutex and
+  then calls resolve_classpath(), which calls rb_intern() on the
+  supplied class name. For a non-ASCII class name, rb_intern() can
+  raise EncodingError. The exception unwinds out of the function while
+  the mutex is still held — the code path skips pthread_mutex_unlock()
+  — so the mutex is never released. All subsequent object-mode class
+  resolution then blocks permanently on that mutex. Because the mutex
+  is held while the thread holds the GVL, this can stall the entire
+  Ruby process.
+patched_versions:
+  - ">= 3.17.7"
+related:
+  url:
+    - https://nvd.nist.gov/vuln/detail/CVE-2026-133859
+    - https://github.com/ohler55/oj/blob/v3.17.7/CHANGELOG.md#3177---2026-09-29
+    - https://github.com/ohler55/oj/commit/da60b2a7643ac5b581f8d4f19a8c85ff358f1b5b
+    - https://github.com/ohler55/oj/pull/1108
+    - https://medium.com/@caplanmaor/mutex-deadlock-in-oj-ac881f532695
+    - https://github.com/advisories/GHSA-7cgx-8vc6-8c3w
+notes: |
+  - Unreviewed GHSA advisory
+  - No cvss values from nvd.nist.gov or GHSA URL.
+  - Found PR#1108 in 3.17.7's CHANGELOG.
+  - Found "3.13.0" in medium URL.
+  - date from GHSA and nvd.nist.gov URLs.

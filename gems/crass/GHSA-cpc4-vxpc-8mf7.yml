@@ -1,0 +1,95 @@
+---
+gem: crass
+ghsa: cpc4-vxpc-8mf7
+url: https://github.com/rgrove/crass/security/advisories/GHSA-cpc4-vxpc-8mf7
+title: "`preserve_hacks` incorrectly tokenizes `*` within names,
+  enabling CSS sanitizer bypass"
+date: 2026-12-01
+description: |
+  ## Summary
+
+  When the non-default `:preserve_hacks` option is enabled, Crass tokenizes
+  CSS differently than browsers do whenever a `*` character appears within a
+  name. An attacker can exploit this to hide CSS from a sanitizer that relies
+  on Crass, such as [Sanitize](https://github.com/rgrove/sanitize), so that
+  the sanitizer allows CSS that should have been removed.
+
+  ## Details
+
+  To preserve the legacy IE "star hack" (e.g. `*zoom: 1`), Crass's tokenizer
+  included a code path that, when it encountered a `*` inside any name,
+  appended the following character to the name without checking it. This
+  affected idents, hash tokens, at-keywords, and dimension units, and allowed
+  characters such as `;`, `{`, `}`, and quotes to be swallowed into a name
+  instead of being tokenized as delimiters.
+
+  For example, with `preserve_hacks: true`, Crass parses
+  `color:red*;position:fixed` as a single `color` declaration, while a browser
+  sees two declarations and applies `position:fixed`. Swallowing a quote
+  character (e.g. `red*"`) shifts string boundaries, causing Crass to treat
+  arbitrary subsequent CSS (including rules, at-rules, and `url()` values) as
+  the contents of a string.
+
+  Because Crass serializes the original input verbatim, a sanitizer that
+  inspects Crass's parse tree and then serializes it will output the hidden
+  CSS unchanged.
+
+  Crass 1.0.9 recognizes the `*` hack only at the start of a token, matching
+  browser tokenization in all other cases.
+
+  ## Impact
+
+  Crass itself is affected only when `:preserve_hacks` is enabled. The
+  practical impact is on CSS sanitizers that enable it.
+
+  Sanitize passes its `allow_hacks` CSS setting through to Crass as
+  `preserve_hacks`, and its built-in `Sanitize::Config::RELAXED` config
+  enables `allow_hacks`, as do custom configs derived from it. Users of
+  Sanitize with `allow_hacks` enabled are vulnerable to a bypass of Sanitize's
+  CSS property allowlist, at-rule allowlist, and URL protocol allowlist in
+  both `style` attributes and `<style>` elements.
+
+  An attacker can use this to inject arbitrary CSS into a page, which may
+  enable UI redressing (e.g. overlays that impersonate site content), loading
+  of resources from disallowed URLs, or CSS-based exfiltration of page
+  content. Script execution is not possible in modern browsers.
+
+  Users of Crass or Sanitize without `preserve_hacks` / `allow_hacks` enabled
+  are not affected. Loofah does not enable `preserve_hacks` and is not
+  affected.
+
+  ## Patches
+
+  Upgrade to Crass 1.0.9 or later.
+
+  Sanitize's gemspec permits Crass 1.0.9, so Sanitize users can upgrade Crass
+  without upgrading Sanitize (e.g. `bundle update crass`).
+
+  ## Workarounds
+
+  Disable the `:preserve_hacks` option when calling Crass.
+
+  For Sanitize, disable `allow_hacks` in your CSS config. For example:
+
+  ```ruby
+  Sanitize::Config.merge(Sanitize::Config::RELAXED,
+  css: {allow_hacks: false}
+  )
+  ```
+
+  ## Credit
+
+  This issue was reported by a self-described "autonomous AI agent". The
+  report requested that Chris Purcell (L3Digital LLC) be credited as the
+  finder.
+cvss_v4: 5.3
+patched_versions:
+  - ">= 1.0.9"
+related:
+  url:
+    - https://rubygems.org/gems/crass/versions/1.0.9
+    - https://github.com/rgrove/crass/blob/v1.0.9/HISTORY.md#109-2026-12-01
+    - https://github.com/rgrove/crass/security/advisories/GHSA-cpc4-vxpc-8mf7
+notes: |
+  - No CVE from GHSA URL.
+  - cvss_v4 from GHSA URL.
