@@ -1,0 +1,102 @@
+---
+gem: sanitize
+ghsa: gvjx-gg7f-4rjq
+url: https://github.com/rgrove/sanitize/security/advisories/GHSA-gvjx-gg7f-4rjq
+title: CSS property and URL allowlists can be bypassed when
+  sanitized CSS is reserialized
+date: 2026-12-08
+description: |
+  ### Summary
+
+  When Sanitize is configured to allow CSS, an attacker can write CSS that
+  Sanitize validates correctly but that browsers parse differently once
+  Sanitize serializes it. This lets the attacker use CSS properties and URLs
+  that the config's `css[:properties]` and `css[:protocols]` allowlists don't
+  allow. This affects Sanitize 3.0.0 through 7.0.3 and is fixed in Sanitize
+  7.0.4.
+
+  ### Impact
+
+  An attacker who can submit HTML or CSS that's sanitized with an affected
+  config can inject CSS that the config doesn't allow. This includes CSS
+  properties outside `css[:properties]` and URLs with protocols outside
+  `css[:protocols]`. Depending on the config, the attacker could load
+  resources from arbitrary URLs (for example, to track when content is viewed
+  or reveal the viewer's IP address), change or overlay page content, or, in
+  `<style>` elements, use CSS selectors to leak page data.
+
+  This issue doesn't allow script execution, and it doesn't let CSS escape a
+  `style` attribute or `<style>` element.
+
+  A config is affected if it allows CSS and meets either of these conditions:
+
+  - **Variant 1:**
+    - It allows the `style` attribute or the `<style>` element, and
+      `css[:allow_comments]` is `false`, or
+    - it allows the `<style>` element and an at-rule with a prelude, such as
+      `@media`.
+
+  - **Variant 2:** It allows the `<style>` element and sets
+    `css[:allow_comments]` to `true`.
+
+  **Not affected:**
+
+  - Sanitize's built-in `DEFAULT`, `RESTRICTED`, and `BASIC` configs, which
+    don't allow CSS.
+
+  The built-in `RELAXED` config is technically affected through at-rule
+  preludes and Variant 2. However, it already allows nearly all CSS properties
+  and `http`, `https`, and relative URLs, so the bypass gives an attacker very
+  little additional capability. Applications at risk are mainly those whose
+  custom configs allow CSS but restrict `css[:properties]` or
+  `css[:protocols]` more tightly than `RELAXED` does.
+
+  ### Patches
+
+  Sanitize 7.0.4 fixes both variants:
+
+  - Whenever two adjacent tokens would merge into a different token, Sanitize
+    now inserts an empty `/**/` comment between them, as the [CSS Syntax
+    spec's serialization
+    rules](https://drafts.csswg.org/css-syntax/#serialization) require. This
+    includes a token that ends in a hex escape followed by whitespace. As a
+    result, sanitized CSS may now contain empty `/**/` comments even when
+    `css[:allow_comments]` is `false`.
+
+  - In the contents of a `<style>` element, Sanitize now only escapes `</`
+    when it's followed by `style` (case-insensitive). That's the only end tag
+    that can close a `<style>` element.
+
+  ### Workarounds
+
+  If you can't upgrade right away, do one of the following:
+
+  - If you allow the `style` attribute but not the `<style>` element, set
+    `css[:allow_comments]` to `true`. This preserves comments in `style`
+    attributes, so tokens can't merge.
+
+  - Remove `style` from your config's allowed elements and attributes, so that
+    no CSS is allowed.
+
+  ### Credits
+
+  Thanks to Fabio Gritti, Artiphishell (https://www.artiphishell.com/) and
+  Praneeth Bala, UCSB SecLab for reporting this issue.
+
+  ### References
+
+  - [CSS Syntax Module Level 3: Serialization](https://drafts.csswg.org/css-syntax/#serialization)
+  - [CSS Syntax Module Level 3: Consume an escaped code point](https://drafts.csswg.org/css-syntax/#consume-escaped-code-point)
+cvss_v4: 5.3
+unaffected_versions:
+  - "< 3.0.0"
+patched_versions:
+  - ">= 7.0.4"
+related:
+  url:
+    - https://rubygems.org/gems/sanitize/versions/7.0.4
+    - https://github.com/rgrove/sanitize/blob/main/CHANGELOG.md#704-2026-12-08
+    - https://github.com/rgrove/sanitize/security/advisories/GHSA-gvjx-gg7f-4rjq
+notes: |
+  - No CVE in GHSA URL.
+  - cvss_v4 from GHSA URL.
