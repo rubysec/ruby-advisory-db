@@ -44,11 +44,9 @@ description: |
   configuring the surrounding server to handle such content (such as
   using a ServletFilter to preprocess the request for jruby-rack applications).
 cvss_v4: 8.2
-unaffected_versions:
-  - "< 9.4.0.0"
 patched_versions:
-  - ">= 9.4.16.1"
-  - ">= 10.0.8.1"
+  - "~> 9.4.16, >= 9.4.16.1"
+  - "~> 10.0.8, >= 10.0.8.1"
   - ">= 10.1.3.1"
 related:
   url:
