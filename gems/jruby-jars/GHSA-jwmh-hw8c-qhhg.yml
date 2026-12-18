@@ -59,6 +59,6 @@ related:
 notes: |
   - No CVE from GHSA URL.
   - cvss_v4 from GHSA URL.
-  - date from /gems/ URL.
+  - date from GHSA URL.
   - Added most-recent /gems/ URL to "related:"/"url:" list.
-  - jcoding, rails PR, and jruby-rack were mentioned in description so added URLs.
+  - jcodings and rails PR were mentioned in description so added URLs.
