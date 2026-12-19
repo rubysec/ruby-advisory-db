@@ -1,0 +1,42 @@
+---
+gem: action_text-trix
+ghsa: gvfx-pgvh-w672
+url: https://github.com/basecamp/trix/security/advisories/GHSA-gvfx-pgvh-w672
+title: Trix HTMLSanitizer does not sanitize content inside template elements
+date: 2026-12-07
+description: |
+  ### Impact
+
+  The Trix editor, in versions prior to 2.1.20, does not sanitize the
+  content of template elements. Its sanitizer does not enter template
+  content, so its forbidden-element list and its attribute allowlist do
+  not apply there. DOMPurify, which runs next, allows form elements and
+  attributes such as action, method, name, and autocomplete, so these
+  survive inside a template.
+
+  An application that stores attacker-influenced HTML and loads it into
+  a Trix editor can place an attacker's form in its own page. A
+  form-action 'self' Content Security Policy does not block this
+  same-origin form, and forgery protection that trusts same-origin
+  requests does not stop its submissions. Browsers may also offer saved
+  credentials to its fields.
+
+  ### Patches
+
+  Users should upgrade to Trix editor version 2.1.20 or later.
+
+  ### References
+
+  The vulnerability was reported by HackerOne researcher lagon60.
+cvss_v3: 8.1
+patched_versions:
+  - ">= 2.1.20"
+related:
+  url:
+    - https://github.com/basecamp/trix/security/advisories/GHSA-gvfx-pgvh-w672
+    - https://github.com/basecamp/trix/releases/tag/v2.1.20
+    - https://rubygems.org/gems/action_text-trix/versions/2.1.20
+notes: |
+  - Published on the basecamp/trix repository. No CVE is assigned, and
+    the advisory is not in the GitHub Advisory Database yet. cvss_v3 is
+    from the repository advisory.
