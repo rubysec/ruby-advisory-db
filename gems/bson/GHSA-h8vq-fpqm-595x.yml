@@ -1,0 +1,54 @@
+---
+gem: bson
+cve: 2026-135226
+ghsa: h8vq-fpqm-595x
+url: https://github.com/mongodb/bson-ruby/security/advisories/GHSA-h8vq-fpqm-595x
+title: RUBY-3936 ExtJSON.parse accepts a non-ObjectId $dbPointer $id,
+  emitting a malformed DBPointer that reframes the document
+date: 2026-11-25
+description: |
+  ### Summary
+
+  BSON::ExtJSON.parse validated only the keys of a $dbPointer value ($ref
+  and $id), never their types. An $id supplied as $binary parsed to a
+  BSON::Binary, and BSON::DbPointer#to_bson serialized the id by duck
+  typing, writing an int32 length, a subtype byte and an arbitrary
+  payload where the DBPointer wire format requires a string followed
+  by exactly 12 raw bytes. The enclosing document's length prefix is
+  stamped after serialization and therefore stays consistent, so
+  nothing downstream can detect the mismatch:
+  every conforming parser, including this library's own DbPointer.from_bson,
+  consumes 12 bytes as the ObjectId and reinterprets the remaining attacker
+  bytes as further elements of the document. An application that parses
+  untrusted Extended JSON and then writes the parsed value as BSON emits a
+  document containing fields it never set, and can lose fields that it did set.
+
+  ## Affected:
+
+  bson 4.8.0 through 5.2.0 and current master; fixed by RUBY-3936.
+
+  ### Impact
+
+  An application that parses untrusted Extended JSON and serializes the result
+  writes documents whose field set is chosen by the attacker, which is
+  persistent document forgery, and the same reframing applies to any BSON the
+  application serializes, including a query filter built from parsed Extended
+  JSON, where forged sibling fields change which documents match.
+cvss_v3: 7.5
+cvss_v4: 8.7
+unaffected_versions:
+  - "< 4.8.0"
+patched_versions:
+  - ">= 5.2.1"
+related:
+  url:
+    - https://nvd.nist.gov/vuln/detail/cve-2026-135226
+    - https://rubygems.org/gems/bson/versions/5.2.1
+    - https://github.com/mongodb/bson-ruby/releases/tag/v5.2.1
+    - https://github.com/mongodb/bson-ruby/pull/374
+    - https://jira.mongodb.org/browse/RUBY-3936
+    - https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1633
+    - https://github.com/mongodb/bson-ruby/security/advisories/GHSA-h8vq-fpqm-595x
+notes: |
+  - cvss_v3 from nvd.nist.gov and GHSA URLs.
+  - cvss_v4 from nvd.nist.gov URL.

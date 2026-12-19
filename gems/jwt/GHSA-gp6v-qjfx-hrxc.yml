@@ -1,0 +1,62 @@
+---
+gem: jwt
+ghsa: gp6v-qjfx-hrxc
+url: https://github.com/jwt/ruby-jwt/security/advisories/GHSA-gp6v-qjfx-hrxc
+title: ruby-jwt (jwt gem) - a present-but-non-numeric `nbf` bypasses
+  the Not Before check (type confusion)
+date: 2026-11-24
+description: |
+  ### Summary
+
+  ruby-jwt validates the `nbf` (Not Before) claim with Ruby's `String#to_i`.
+  A present-but-non-numeric `nbf` (e.g. `"never"`) coerces to `0`, so the
+  comparison passes silently and the token is accepted immediately — the Not
+  Before restriction is bypassed.
+
+  This is a type-confusion flaw (CWE-843), the same class Rust
+  `jsonwebtoken` fixed as CVE-2026-25537 / GHSA-h395-gr6q-cpjc.
+
+  `exp` is unaffected (it fails closed). ruby-jwt already rejects a
+  non-numeric `nbf` on the encode side; only the decode path omits
+  the check, and every peer library we compared (PyJWT, php-jwt,
+  golang-jwt, node jsonwebtoken, …) rejects it.
+
+  Verified on 3.3.0 and current `master` (3.3.1). Severity: Low (CVSS 3.7).
+
+  ## Affected
+
+  - Package `jwt` (ruby-jwt), RubyGems; https://github.com/jwt/ruby-jwt
+  - Verified on **3.3.0** (released gem) and current **`master` (3.3.1)**.
+    The `.to_i` pattern is long-standing; earliest affected version not bisected.
+  - No existing GHSA/CVE for this class in ruby-jwt.
+
+  ### Impact
+
+  A type-confusion flaw (CWE-843) in the validation of the `nbf` (Not Before)
+  claim on the decode path. When a validly-signed token carries an `nbf` that
+  is present but not a number (e.g. `"never"`, `""`, `"NaN"`), ruby-jwt
+  coerces it with Ruby's `String#to_i` to `0`; the Not Before comparison then
+  passes silently and the token is accepted immediately, so the `nbf`
+  restriction is bypassed. (`exp` is unaffected — it fails closed.)
+
+  Who is impacted: applications using the `jwt` gem (ruby-jwt) with
+  `verify_not_before` enabled (the default) that rely on `nbf` to defer a
+  token's validity — e.g. tokens meant to become valid only later, or
+  verifiers that require `nbf` as a gate (the presence check passes while the
+  value check is silently skipped). The trigger is a validly-signed token
+  whose `nbf` is a non-numeric string, which arises when an issuer emits `nbf`
+  as a string (interoperability with non-strict serializers) or where claim
+  values can be influenced. The impact is to integrity/authorization — a
+  not-yet-valid token is honored early; confidentiality and availability are
+  unaffected.
+cvss_v3: 3.7
+patched_versions:
+  - ">= 3.3.1"
+related:
+  url:
+    - https://rubygems.org/gems/jwt/versions/3.3.1
+    - https://github.com/jwt/ruby-jwt/blob/v3.3.1/CHANGELOG.md#v331-2026-11-24
+    - https://github.com/jwt/ruby-jwt/security/advisories/GHSA-gp6v-qjfx-hrxc
+notes: |
+  - No CVE from GHSA URL.
+  - cvss_v3 from GHSA URL.
