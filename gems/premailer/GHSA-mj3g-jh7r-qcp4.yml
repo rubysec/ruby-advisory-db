@@ -1,0 +1,42 @@
+---
+gem: premailer
+ghsa: mj3g-jh7r-qcp4
+url: https://github.com/premailer/premailer/security/advisories/GHSA-mj3g-jh7r-qcp4
+title: Premailer reads local files named by stylesheet links in input HTML
+date: 2026-12-14
+description: |
+  ### Impact
+
+  Premailer#load_css_from_html! treats the href of every stylesheet link
+  that is not http, https, or ftp as a local path and reads it until
+  EOF. There is no base directory, no containment, and no size limit.
+  file hrefs are handled by Premailer itself, so this path does not go
+  through the allow_file_uris gate that css_parser added.
+
+  An application that runs Premailer on HTML it does not fully control
+  can have a worker read a local path named by that HTML. A device file
+  can grow without bound. A CSS-shaped local file can be inlined into
+  the returned HTML. Versions through 1.34.0 are affected.
+
+  ### Patches
+
+  Users should upgrade to premailer 1.35.0 or later. 1.35.0 reads local
+  stylesheets only when the HTML is a file path or allow_local_files is
+  set, and then only regular files below the HTML file's directory, at
+  most 5 MiB.
+
+  ### References
+
+  Reported by hgrgr.
+cvss_v3: 7.5
+patched_versions:
+  - ">= 1.35.0"
+related:
+  url:
+    - https://github.com/premailer/premailer/security/advisories/GHSA-mj3g-jh7r-qcp4
+    - https://github.com/premailer/premailer/releases/tag/v1.35.0
+    - https://rubygems.org/gems/premailer/versions/1.35.0
+notes: |
+  - Published on the premailer/premailer repository. No CVE is assigned,
+    and the advisory is not in the GitHub Advisory Database yet.
+    cvss_v3 is from the repository advisory.
