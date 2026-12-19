@@ -1,0 +1,57 @@
+---
+gem: action_text-trix
+ghsa: 9r93-g3mq-3hqw
+url: https://github.com/basecamp/trix/security/advisories/GHSA-9r93-g3mq-3hqw
+title: Trix is vulnerable to stored XSS through pasted HTML and serialized
+  attributes
+date: 2026-12-07
+description: |
+  ### Impact
+
+  The Trix editor, in versions prior to 2.1.20, is vulnerable to XSS when
+  crafted clipboard content is pasted into the editor. Three weaknesses
+  combine.
+
+  The default paste was not canceled on a file paste. When a paste carried
+  a file alongside HTML, Trix inserted the file but left the browser's
+  default paste in place, so the browser also inserted the clipboard HTML
+  directly into the editor's live DOM, unsanitized, until Trix's next
+  redraw replaced it.
+
+  Page markup could break that redraw. Trix looked up methods and
+  properties such as createElement, createRange, createTreeWalker, and
+  body on the document instance. An element with a matching name attribute
+  shadows the document property, so markup in the page made Trix's render
+  path throw partway through, and the browser-inserted markup survived.
+
+  Serialized attribute overrides were copied without checks. When
+  serializing to text/html, Trix copied every key in an element's
+  data-trix-serialized-attributes onto the output element, including event
+  handler attributes.
+
+  Attacker-controlled markup that survives in the editor DOM is serialized
+  into the editor's value with live event handlers. This is a stored XSS
+  in any application that accepts rich text through Trix and renders the
+  serialized output to other users. Applications that apply server-side
+  HTML sanitization, such as the Rails built-in sanitizer, are
+  additionally protected because the payload is neutralized on save.
+
+  ### Patches
+
+  Users should upgrade to Trix editor version 2.1.20 or later.
+
+  ### References
+
+  The vulnerability was reported by HackerOne researcher im-razvan.
+cvss_v3: 4.6
+patched_versions:
+  - ">= 2.1.20"
+related:
+  url:
+    - https://github.com/basecamp/trix/security/advisories/GHSA-9r93-g3mq-3hqw
+    - https://github.com/basecamp/trix/releases/tag/v2.1.20
+    - https://rubygems.org/gems/action_text-trix/versions/2.1.20
+notes: |
+  - Published on the basecamp/trix repository. No CVE is assigned, and
+    the advisory is not in the GitHub Advisory Database yet. cvss_v3 is
+    from the repository advisory.
