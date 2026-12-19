@@ -1,0 +1,43 @@
+---
+gem: premailer
+ghsa: mx8m-qwmr-784p
+url: https://github.com/premailer/premailer/security/advisories/GHSA-mx8m-qwmr-784p
+title: Premailer CSS inlining has quadratic CPU cost on non-matching selectors
+date: 2026-12-03
+description: |
+  ### Impact
+
+  Premailer#to_inline_css does a document-wide search for every CSS
+  selector. With many selectors that match nothing and a document with
+  many elements, one email can stall a worker. The stylesheet and the
+  HTML come from the same input.
+
+  Version 1.33.0 skips that search when a selector names a class that no
+  element has. The guard checks only class tokens. An id selector, an
+  element selector, or an attribute selector still searches the whole
+  document. Versions through 1.33.0 are affected.
+
+  ### Patches
+
+  Users should upgrade to premailer 1.34.0 or later. 1.34.0 skips the
+  search when any class, id, attribute, or element type the selector
+  names is absent, unless the selector has a functional pseudo-class or
+  an escape.
+
+  ### References
+
+  Reported by g4lb.
+cvss_v3: 7.5
+patched_versions:
+  - ">= 1.34.0"
+related:
+  url:
+    - https://github.com/premailer/premailer/security/advisories/GHSA-mx8m-qwmr-784p
+    - https://github.com/premailer/premailer/releases/tag/v1.34.0
+    - https://rubygems.org/gems/premailer/versions/1.34.0
+notes: |
+  - Published on the premailer/premailer repository. No CVE is assigned,
+    and the advisory is not in the GitHub Advisory Database yet.
+    cvss_v3 is from the repository advisory. The reporter did not bisect
+    the first affected version, so every release before 1.34.0 is
+    treated as affected.
