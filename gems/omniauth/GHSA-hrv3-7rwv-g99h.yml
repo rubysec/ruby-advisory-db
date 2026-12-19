@@ -1,0 +1,32 @@
+---
+gem: omniauth
+ghsa: hrv3-7rwv-g99h
+url: https://github.com/omniauth/omniauth/security/advisories/GHSA-hrv3-7rwv-g99h
+title: "O(n^2) building OmniAuth::AuthHash from provider data with
+  nested info keys (DoS)"
+date: 2026-12-14
+description: |
+  ## Summary
+
+  OmniAuth::AuthHash.new uses O(n^2) time and memory on provider data
+  that nests "info" keys. AuthHash wraps the "info" value in an
+  InfoHash, which deep-copies the whole subtree, and this runs at
+  every nested level. A program that builds an auth hash from an
+  attacker-influenced provider response stalls.
+
+  ## Affected versions
+
+  Tested on v2.4.2 (2045f32), the latest release.
+  Issue #848 added the regular_writer override that causes this.
+  I did not bisect the first affected version.
+cvss_v3: 5.9
+patched_versions:
+  - ">= 2.4.3"
+related:
+  url:
+    - https://rubygems.org/gems/omniauth/versions/2.4.3
+    - https://github.com/omniauth/omniauth/blob/master/CHANGELOG.md#243---2026-12-14
+    - https://github.com/omniauth/omniauth/security/advisories/GHSA-hrv3-7rwv-g99h
+notes: |
+  - No CVE from GHSA URL.
+  - cvss_v3 from GHSA URL.
