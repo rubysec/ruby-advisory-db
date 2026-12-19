@@ -1,0 +1,33 @@
+---
+gem: graphql-fragment_cache
+cve: 2026-155643
+ghsa: h956-gmc5-378p
+url: https://github.com/advisories/GHSA-h956-gmc5-378p
+title: graphql-ruby-fragment_cache - Cache Poisoning Vulnerability
+date: 2026-12-18
+description: |
+  graphql-ruby-fragment_cache before 1.22.4 contains a cache poisoning
+  vulnerability that builds fragment cache keys from an aliased
+  sibling field's arguments when an unaliased field of the same name
+  follows it. Any GraphQL API client can send queries pairing aliased
+  and unaliased fields with different arguments to poison cache
+  entries served to other users or read data cached under other keys.
+cvss_v3: 6.5
+cvss_v4: 6.9
+patched_versions:
+  - ">= 1.22.4"
+related:
+  url:
+    - https://nvd.nist.gov/vuln/detail/cve-2026-155643
+    - https://rubygems.org/gems/graphql-fragment_cache/versions/1.22.4
+    - https://github.com/DmitryTsepelev/graphql-ruby-fragment_cache/blob/master/CHANGELOG.md#1224-2026-12-11
+    - https://github.com/DmitryTsepelev/graphql-ruby-fragment_cache/pull/146
+    - https://github.com/DmitryTsepelev/graphql-ruby-fragment_cache/commit/338443ab20dd619c3e75f38c7910369f7a921a6a
+    - https://github.com/DmitryTsepelev/graphql-ruby-fragment_cache/blob/v1.22.3/lib/graphql/fragment_cache/cache_key_builder.rb#L100-L130
+    - https://github.com/DmitryTsepelev/graphql-ruby-fragment_cache/blob/v1.22.3/lib/graphql/fragment_cache/cache_key_builder.rb#L48-L53
+    - https://www.vulncheck.com/advisories/graphql-ruby-fragment-cache-before-1.22.4-cache-poisoning-via-aliased-sibling-field
+    - https://github.com/advisories/GHSA-h956-gmc5-378p
+notes: |
+  - Unreviewed advisory
+  - cvss_v4 from nvd.nist.gov and GHSA URLs.
+  - cvss_v3 from nvd.nist.gov URL.
