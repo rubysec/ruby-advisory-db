@@ -1,0 +1,51 @@
+---
+gem: addressable
+ghsa: w5p3-7836-69vh
+url: https://github.com/sporkmonger/addressable/security/advisories/GHSA-w5p3-7836-69vh
+title: Addressable URI normalization can turn an encoded host into
+  a different host or port
+date: 2026-11-23
+description: |
+  ### Impact
+
+  `Addressable::URI#normalized_host` can change which host and port a URI
+  refers to. `#normalize`, `#normalized_authority`, `#normalized_site`,
+  `#origin`, `#==` and `#===` all use it.
+
+  `normalized_host` decodes the host and keeps a decoded `:`, `[` or `]`,
+  because an IP literal like `[::1]` needs them. A registered name can't
+  contain them, so when the normalized URI is parsed again, a decoded colon is
+  the port delimiter. `http://127.0.0.1%3A6379/` has no port, but `#normalize`
+  gives `http://127.0.0.1:6379/`.
+
+  ### Affected Versions
+
+  This vulnerability affects Addressable >= 2.0.0 with either IDNA backend.
+  The fullwidth and small colons (U+FF1A, U+FE55) affect >= 2.8.2; earlier
+  versions raise `InvalidURIError` for them. Decoding twice affects 2.0.0 and
+  >= 2.4.0, and the line-break form affects >= 2.3.6. `#origin` was added in
+  2.2.4.
+
+  It is fixed in 2.10.0. A host that isn't an IP literal now keeps `:`, `[`
+  and `]` pct-encoded when normalized, `host=` and `URI.new` reject a colon
+  outside an IP literal, and the host is decoded once, always in lowercase.
+  Only a dot at the end of the host is dropped as a trailing dot.
+
+  ### Credits
+
+  Reported by Patrik Ragnarsson (@dentarg), who also provided the fix. Also
+  reported independently by @hsnyus-09, who identified the encoded IP-literal
+  form.
+cvss_v3: 4.8
+unaffected_versions:
+  - "< 2.0.0"
+patched_versions:
+  - ">= 2.10.0"
+related:
+  url:
+    - https://rubygems.org/gems/addressable/versions/2.10.0
+    - https://github.com/sporkmonger/addressable/blob/main/CHANGELOG.md#v2.10.0
+    - https://github.com/sporkmonger/addressable/security/advisories/GHSA-w5p3-7836-69vh
+notes: |
+  - No CVE from GHSA URL.
+  - cvss_v3 from GHSA URL.
