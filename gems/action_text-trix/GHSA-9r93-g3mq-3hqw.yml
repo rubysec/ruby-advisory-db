@@ -44,6 +44,8 @@ description: |
 
   The vulnerability was reported by HackerOne researcher im-razvan.
 cvss_v3: 4.6
+unaffected_versions:
+  - "= 0.0.1"
 patched_versions:
   - ">= 2.1.20"
 related:
