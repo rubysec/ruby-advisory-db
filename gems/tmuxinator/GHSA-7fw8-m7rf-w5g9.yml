@@ -1,0 +1,48 @@
+---
+gem: tmuxinator
+ghsa: 7fw8-m7rf-w5g9
+url: https://github.com/tmuxinator/tmuxinator/security/advisories/GHSA-7fw8-m7rf-w5g9
+title: Code injection when creating a project from an existing tmux session
+date: 2026-12-10
+description: |
+  ## Impact
+
+  tmuxinator new <project> <session> writes values captured from a running
+  tmux session into the generated project file without escaping them.
+  Several independent mechanisms lead to code execution as the user:
+
+  * a pane directory containing shell metacharacters runs commands
+    when the project is started (CWE-78);
+  * a captured path or window name containing ERB tags runs Ruby when
+    the project file is loaded (CWE-1336);
+  * a captured root or window name containing a tmux format such as
+    #(...) is expanded by tmux, which runs it, when the project is started;
+  * control characters in a captured pane path are interpreted as
+    keystrokes when the pane command is typed into the shell.
+
+  ## Patches
+
+  Fixed in 3.4.3. tmuxinator new <project> <session> now escapes or
+  keeps literal the captured values, and refuses window names and
+  paths containing control characters, #( or #{.
+
+  ## Credit
+
+  Shell injection reported by Zachariah Mithani (AploSec). The
+  other mechanisms were found while reviewing the report and its fix.
+cvss_v3: 7.8
+unaffected_versions:
+  - "< 0.10.0"
+patched_versions:
+  - ">= 3.4.3"
+related:
+  url:
+    - https://rubygems.org/gems/tmuxinator/versions/3.4.3
+    - https://github.com/tmuxinator/tmuxinator/blob/master/CHANGELOG.md#343
+    - https://github.com/tmuxinator/tmuxinator/releases/tag/v3.4.3
+    - https://github.com/tmuxinator/tmuxinator/compare/v3.4.2...v3.4.3
+    - https://github.com/tmuxinator/tmuxinator/security/advisories/GHSA-7fw8-m7rf-w5g9
+notes: |
+  - No CVE from GHSA URL.
+  - cvss_v3 from GHSA URL.
+  - date from /gems/ URL.

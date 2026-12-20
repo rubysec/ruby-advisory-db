@@ -1,0 +1,55 @@
+---
+gem: commonmarker
+ghsa: c4fj-h48v-9fxp
+url: https://github.com/gjtorikian/commonmarker/security/advisories/GHSA-c4fj-h48v-9fxp
+title: Deeply nested Markdown overflows the native stack in
+  Commonmarker.parse, terminating the Ruby process
+date: 2026-10-16
+description: |
+  ## Summary
+
+  Commonmarker.parse copies comrak's parse tree into the Ruby-visible
+  tree with a recursive helper (iter_nodes in ext/commonmarker/src/node.rs,
+  around line 607), using one native stack frame per level of nesting
+  and no depth limit. A document of about 200 KB consisting of nested
+  blockquotes ("> " * 100_000) exhausts the native stack, and the Ruby
+  process terminates. Any application that passes user-supplied Markdown
+  to Commonmarker.parse can therefore have its server process killed,
+  together with every request it is serving at the time.
+
+  ## Impact
+
+  Affected calls:
+
+  Commonmarker.parse, and Node#to_html / Node#to_commonmark, which contain
+  the same recursive copy (around node.rs lines 1179 and 1275).
+  Commonmarker.to_html is not affected: it renders comrak's tree directly,
+  and in our testing it handled the same document, and one 500,000
+  levels deep, without trouble.
+
+   How the failure looks depends on the Ruby version.
+   * On Ruby 3.4 the process segfaults immediately.
+   * On Ruby 3.2 and 4.0 the overflow is first raised as a rescuable
+     SystemStackError, but the VM is left damaged and the process aborts
+     at a later garbage collection. Rescuing the exception therefore
+     does not protect an application. Availability is the only impact;
+     we found no memory-corruption primitive.
+
+  This is the same input shape as #147, which in 0.x surfaced as
+   a rescuable SystemStackError from the Ruby renderer.
+cvss_v3: 6.5
+unaffected_versions:
+  - "< 1.1.0"
+patched_versions:
+  - ">= 2.10.1"
+related:
+  url:
+    - https://rubygems.org/gems/commonmarker/versions/2.10.1
+    - https://github.com/gjtorikian/commonmarker/blob/main/CHANGELOG.md#2101-2026-10-16
+    - https://github.com/gjtorikian/commonmarker/issues/147
+    - https://github.com/gjtorikian/commonmarker/security/advisories/GHSA-c4fj-h48v-9fxp
+notes: |
+  - No CVE from GHSA URL.
+  - cvss_v3 from GHSA URL.
+  - date from CHANGELOG and /gems/ URLs.
+  - Get advisory cited in CHANGELOG URL.

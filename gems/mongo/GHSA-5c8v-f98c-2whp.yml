@@ -1,0 +1,37 @@
+---
+gem: mongo
+cve: 2026-135225
+ghsa: 5c8v-f98c-2whp
+url: https://github.com/advisories/GHSA-5c8v-f98c-2whp
+title: An information exposure weakness in the connection
+  string handling of the MongoDB Ruby Driver
+date: 2026-11-19
+description: |
+  An information exposure weakness in the connection string handling
+  of the MongoDB Ruby Driver can place credential material from the
+  application's own configuration into the text of a parsing error,
+  Where an existing redaction control does not apply. A party able
+  to read the application's error output or logs may thereby obtain
+  database credential text together with deployment coordinates.
+  The condition arises entirely within the embedding application
+  process and requires no database authentication.
+cvss_v3: 5.5
+cvss_v4: 5.7
+unaffected_versions:
+  - "< 2.0.3"
+patched_versions:
+  - ">= 2.26.2"
+related:
+  url:
+    - https://nvd.nist.gov/vuln/detail/CVE-2026-135225
+    - https://www.cve.org/CVERecord?id=CVE-2026-135225
+    - https://rubygems.org/gems/mongo/versions/2.26.2
+    - https://github.com/mongodb/mongo-ruby-driver/releases/tag/v2.26.2
+    - https://jira.mongodb.org/browse/RUBY-3939
+    - https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1633
+    - https://github.com/advisories/GHSA-5c8v-f98c-2whp
+notes: |
+  - cvss_v3 and cvss_v4 from nvd.nist.gov URL.
+  - cvss_v4 from GHSA URL.
+  - date from /gems/ URL.
+  - NOTE: gem name is "mongo" and repo name is "mongo-ruby-driver".
