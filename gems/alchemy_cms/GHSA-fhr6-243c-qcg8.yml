@@ -1,0 +1,65 @@
+---
+gem: alchemy_cms
+ghsa: fhr6-243c-qcg8
+url: https://github.com/AlchemyCMS/alchemy_cms/security/advisories/GHSA-fhr6-243c-qcg8
+title: Missing authorization on GET /api/elements/:id discloses
+  unpublished page content
+date: 2026-12-09
+description: |
+  ## Summary
+
+  Api::ElementsController#show returns any element whose own publication
+  timestamps are current. It does not check that the element's page version is
+  published. Elements in a page's draft version get public_on when they are
+  created, so an anonymous visitor can read pages that were never published
+  and unpublished edits to live pages. The index action already filters to
+  PageVersion.published, and /api/pages/:id returns 403 for the same draft
+  page.
+
+  Steps to reproduce (stock install: rails alchemy:install, alchemy-devise,
+  RAILS_ENV=production; tested on 8.4.7 and main @ caf2cf11)
+
+  1. As an editor, create a page, add a text element and do not publish the
+     page. Note the element id N (ids are sequential).
+  2. Without a session: curl http://HOST/api/elements/N -> 200 with the
+     element and all ingredient values.
+  3. curl http://HOST/api/pages/<page id> -> 403, and curl
+     http://HOST/api/elements does not list the element.
+  4. Publish another page, then add a new element to it without publishing
+     again. That element is also returned by /api/elements/:id.
+
+  ## Impact
+
+  Anonymous read of all unpublished editorial content (text, rich text, links,
+  picture and attachment references, nested elements) by enumerating element
+  ids. This is the same data as GHSA-jf87-rrw4-2344 and GHSA-mqq5-j7w8-2hgh,
+  through a different endpoint.
+
+  ## Patches
+
+  Fixed in 8.4.8 and 8.3.13. The guest and member read rules for elements now
+  also require the element's page version to be published, so `GET
+  /api/elements/:id` returns 403 for elements of unpublished page versions, as
+  `GET /api/elements` and `GET /api/pages/:id` already did.
+
+  Older lines will not receive a patch. Installs on earlier versions should
+  upgrade to 8.3.13 or later, or apply the workaround.
+
+  ## Credit
+
+  Reported by Hinoki Security (cve-disclosures@hinoki.security).
+cvss_v3: 5.3
+patched_versions:
+  - "~> 8.3.13"
+  - ">= 8.4.8"
+related:
+  ghsa:
+    - jf87-rrw4-2344
+    - mqq5-j7w8-2hgh
+  url:
+    - https://rubygems.org/gems/alchemy_cms/versions/8.4.8
+    - https://github.com/AlchemyCMS/alchemy_cms/releases/tag/v8.4.8
+    - https://github.com/AlchemyCMS/alchemy_cms/security/advisories/GHSA-fhr6-243c-qcg8
+notes: |
+  - No CVE from GHSA URL.
+  - cvss_v3 from GHSA URL.
