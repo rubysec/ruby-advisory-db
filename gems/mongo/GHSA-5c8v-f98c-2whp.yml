@@ -5,7 +5,7 @@ ghsa: 5c8v-f98c-2whp
 url: https://github.com/advisories/GHSA-5c8v-f98c-2whp
 title: An information exposure weakness in the connection
   string handling of the MongoDB Ruby Driver
-date: 2026-11-19
+date: 2026-11-25
 description: |
   An information exposure weakness in the connection string handling
   of the MongoDB Ruby Driver can place credential material from the
@@ -33,5 +33,5 @@ related:
 notes: |
   - cvss_v3 and cvss_v4 from nvd.nist.gov URL.
   - cvss_v4 from GHSA URL.
-  - date from /gems/ URL.
+  - date from nvd.nist.gov URL.
   - NOTE: gem name is "mongo" and repo name is "mongo-ruby-driver".
