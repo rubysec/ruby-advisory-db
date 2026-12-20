@@ -1,0 +1,39 @@
+---
+gem: action_text-trix
+ghsa: 9hhj-54w9-5589
+url: https://github.com/basecamp/trix/security/advisories/GHSA-9hhj-54w9-5589
+title: CSS injection via `<style>` elements in attachment content
+date: 2026-12-07
+description: |
+  ### Impact
+
+  The Trix editor, in versions prior to 2.1.20, keeps `<style>` elements in
+  the `content` of a `data-trix-attachment` attribute. When an attachment with
+  such content is pasted or loaded, Trix renders the stylesheet into the page.
+
+  An attacker can use CSS selectors and `@import` or `url()` requests to read
+  attribute values from the page one character at a time, such as CSRF tokens
+  and hidden input values, and send them to a server the attacker controls.
+  This needs no JavaScript, so it is not blocked by XSS mitigations that only
+  restrict scripts. Applications with a Content Security Policy that blocks
+  external stylesheets and images limit what the CSS can send out.
+
+  ### Patches
+
+  Users should upgrade to Trix editor version 2.1.20 or later.
+
+  ### References
+
+  The vulnerability was responsibly reported by HackerOne researcher
+  [updatelap](https://hackerone.com/updatelap).
+patched_versions:
+  - ">= 2.1.20"
+related:
+  url:
+    - https://rubygems.org/gems/action_text-trix/versions/2.1.20
+    - https://github.com/basecamp/trix/releases/tag/v2.1.20
+    - https://github.com/basecamp/trix/security/advisories/GHSA-9hhj-54w9-5589
+notes: |
+  - No CVE or cvss values from GHSA URL.
+  - "Moderate" severity from GHSA URL.
+  - See advisory mentioned in /tag/ URL.
