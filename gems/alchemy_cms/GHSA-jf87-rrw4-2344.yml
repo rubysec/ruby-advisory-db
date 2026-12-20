@@ -1,0 +1,27 @@
+---
+gem: alchemy_cms
+ghsa: jf87-rrw4-2344
+url: https://github.com/AlchemyCMS/alchemy_cms/security/advisories/GHSA-jf87-rrw4-2344
+title: Unauthenticated Disclosure of Restricted/Draft Page
+  Content via Missing Authorization on `/admin/elements`
+date: 2026-08-25
+description: |
+  An improper authorization vulnerability in the /admin/elements endpoint
+  allows unauthenticated users to access element content belonging to
+  restricted or draft pages by supplying a valid page_version_id. The
+  endpoint performs no authentication, authorization, or page-state
+  checks, allowing attackers to retrieve non-public CMS content without
+  a session. Because page_version_id values may be enumerable, the
+  vulnerability could potentially be used to mass-enumerate and
+  harvest restricted page content across an affected instance.
+cvss_v3: 7.2
+patched_versions:
+  - ">= 8.3.7"
+related:
+  url:
+    - https://rubygems.org/gems/alchemy_cms/versions/8.3.7
+    - https://github.com/AlchemyCMS/alchemy_cms/releases/tag/v8.3.7
+    - https://github.com/AlchemyCMS/alchemy_cms/security/advisories/GHSA-jf87-rrw4-2344
+notes: |
+  - No CVE from GHSA URL.
+  - cvss_v3 from GHSA URL.
