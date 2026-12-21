@@ -1,0 +1,42 @@
+---
+gem: action_text-trix
+ghsa: jx3j-h6w8-gwh2
+url: https://github.com/basecamp/trix/security/advisories/GHSA-jx3j-h6w8-gwh2
+title: A `__proto__` key in attachment JSON hides attachment
+  attributes from own-key checks
+date: 2026-12-07
+description: |
+  ### Impact
+
+  The Trix editor, in versions prior to 2.1.20, lets a `__proto__` key in a
+  `data-trix-attachment` attribute replace the prototype of the object that
+  holds the attachment's attributes. Trix then reads attributes through the
+  prototype chain, but `Object.keys()`, `toObject()` and `toJSON()` do not
+  show them. `Object.prototype` is not changed.
+
+  An application that inspects attachment attributes with own-key operations,
+  and allows or blocks content based on the result, sees a safe attachment
+  while Trix renders the hidden attributes. For example, an attacker can get
+  an attachment's `content` or URL past an application's content filter or
+  image proxy.
+
+  ### Patches
+
+  Users should upgrade to Trix editor version 2.1.20 or later.
+
+  ### References
+
+  The vulnerability was responsibly reported by HackerOne researcher
+  [the11gh0st](https://hackerone.com/the11gh0st).
+cvss_v3: 4.3
+patched_versions:
+  - ">= 2.1.20"
+related:
+  url:
+    - https://rubygems.org/gems/action_text-trix/versions/2.1.20
+    - https://github.com/basecamp/trix/releases/tag/v2.1.20
+    - https://github.com/basecamp/trix/security/advisories/GHSA-jx3j-h6w8-gwh2
+notes: |
+  - No CVE from GHSA URL.
+  - cvss_v3 from GHSA URL.
+  - See advisory mentioned in /tag/ URL.

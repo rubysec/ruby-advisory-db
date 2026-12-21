@@ -1,0 +1,44 @@
+---
+gem: action_text-trix
+ghsa: 3p5x-v65h-jx8c
+url: https://github.com/basecamp/trix/security/advisories/GHSA-3p5x-v65h-jx8c
+title: Stored XSS via block-marker removal in raw-text elements
+  during serialization
+date: 2026-12-07
+description: |
+  ### Impact
+
+  The Trix editor, in versions 0.9.0 through 2.1.19, is vulnerable to XSS
+  through its HTML serializer. To remove its internal block markers, the
+  serializer deleted the text `<!--block-->` from the serialized HTML string.
+  Inside a raw-text element such as `<style>`, attacker-supplied text that
+  contained this sequence became a real end tag when the marker was deleted,
+  so the editor's value could contain live markup that the sanitizer never saw.
+
+  This is a stored XSS in any application that stores the editor's value and
+  renders it to other users without sanitizing it again. Applications that
+  apply server-side HTML sanitization, such as the Rails built-in sanitizer,
+  are additionally protected because the payload is neutralized on save.
+
+  ### Patches
+
+  Users should upgrade to Trix editor version 2.1.20 or later.
+
+  ### References
+
+  The vulnerability was responsibly reported by HackerOne researcher
+  [the11gh0st](https://hackerone.com/the11gh0st).
+cvss_v3: 4.6
+unaffected_versions:
+  - "< 0.9.0"
+patched_versions:
+  - ">= 2.1.20"
+related:
+  url:
+    - https://rubygems.org/gems/action_text-trix/versions/2.1.20
+    - https://github.com/basecamp/trix/releases/tag/v2.1.20
+    - https://github.com/basecamp/trix/security/advisories/GHSA-3p5x-v65h-jx8c
+notes: |
+  - No CVE from GHSA URL.
+  - cvss_v3 from GHSA URL.
+  - See advisory mentioned in /tag/ URL.

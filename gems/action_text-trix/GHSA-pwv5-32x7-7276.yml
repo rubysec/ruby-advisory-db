@@ -1,0 +1,42 @@
+---
+gem: action_text-trix
+ghsa: pwv5-32x7-7276
+url: https://github.com/basecamp/trix/security/advisories/GHSA-pwv5-32x7-7276
+title: Stored `<style>` elements apply to the host page while
+  HTMLParser parses content
+date: 2026-12-07
+description: |
+  ### Impact
+
+  The Trix editor, in versions prior to 2.1.20, applies `<style>` elements in
+  loaded content to the host page. `HTMLParser` parses HTML in a hidden
+  container that it attaches to the live document, and it keeps `<style>`
+  elements there. While the container is attached, the browser applies those
+  stylesheets to the whole page.
+
+  An attacker who can store rich text that another user opens in Trix can use
+  CSS to read attribute values from the page, such as tokens and hidden input
+  values, and send them to a server the attacker controls. Applications with a
+  Content Security Policy that blocks external stylesheets and images limit
+  what the CSS can send out.
+
+  ### Patches
+
+  Users should upgrade to Trix editor version 2.1.20 or later.
+
+  ### References
+
+  The vulnerability was responsibly reported by HackerOne researcher
+  [no_01](https://hackerone.com/no_01).
+cvss_v3: 4.8
+patched_versions:
+  - ">= 2.1.20"
+related:
+  url:
+    - https://rubygems.org/gems/action_text-trix/versions/2.1.20
+    - https://github.com/basecamp/trix/releases/tag/v2.1.20
+    - https://github.com/basecamp/trix/security/advisories/GHSA-pwv5-32x7-7276
+notes: |
+  - No CVE from GHSA URL.
+  - cvss_v3 from GHSA URL.
+  - See advisory mentioned in /tag/ URL.
