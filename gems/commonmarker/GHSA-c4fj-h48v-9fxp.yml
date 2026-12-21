@@ -4,7 +4,7 @@ ghsa: c4fj-h48v-9fxp
 url: https://github.com/gjtorikian/commonmarker/security/advisories/GHSA-c4fj-h48v-9fxp
 title: Deeply nested Markdown overflows the native stack in
   Commonmarker.parse, terminating the Ruby process
-date: 2026-10-16
+date: 2026-11-29
 description: |
   ## Summary
 
