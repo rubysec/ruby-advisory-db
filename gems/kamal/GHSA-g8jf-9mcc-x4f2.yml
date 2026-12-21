@@ -1,0 +1,54 @@
+---
+gem: kamal
+ghsa: g8jf-9mcc-x4f2
+url: https://github.com/basecamp/kamal-proxy/security/advisories/GHSA-g8jf-9mcc-x4f2
+title: kamal-proxy has no client connection timeouts, allowing denial of
+  service via slow or idle connections
+date: 2026-10-06
+description: |
+  ### Impact
+
+  kamal-proxy is the internet-facing edge proxy for Kamal 2 deployments.
+  Through version 0.10.1, its HTTP and HTTPS listeners (and the optional
+  metrics listener) set no timeouts on client connections. An unauthenticated
+  remote client that stalls while sending request headers, completing a TLS
+  handshake, or sending a request body keeps its connection open indefinitely.
+  Idle keep-alive connections are also never reclaimed. Enough stalled
+  connections exhaust the proxy's memory and file descriptors, and every
+  application behind the proxy becomes unavailable. On a typical small Kamal
+  host, a single client machine can do this.
+
+  This weakness was first raised publicly in
+  [discussion #196](https://github.com/basecamp/kamal-proxy/discussions/196)
+  in February 2026.
+
+  ## From Release reference: Upgrading
+
+  Reboot kamal-proxy on each host. Kamal 2.13 requires kamal-proxy v0.10.5
+  (#1960), which fixes GHSA-g5gj-723m-2f9x and GHSA-g8jf-9mcc-x4f2. Until
+  you reboot it, kamal deploy stops with "kamal-proxy version vX is too old".
+  Run kamal proxy reboot once, or kamal proxy reboot --rolling to do one
+  host at a time.
+
+  ### Credits
+
+  Thanks to @mikicaivosevic for reporting this, and to
+  @SanjinDedic, who first raised it in discussion #196.
+cvss_v3: 7.5
+unaffected_versions:
+  - "< 2.0.0.beta1"
+patched_versions:
+  - ">= 2.13.0"
+related:
+  ghsa:
+    - g5gj-723m-2f9x
+  url:
+    - https://rubygems.org/gems/kamal/versions/2.13.0
+    - https://github.com/basecamp/kamal/releases/tag/v2.13.0
+    - https://github.com/ruby/rubygems/pull/10235/changes
+    - https://github.com/basecamp/kamal-proxy/security/advisories/GHSA-g8jf-9mcc-x4f2
+notes: |
+  - No CVE from GHSA URL.
+  - cvss_v3 from GHSA URL.
+  - Found "None" for GHSA's Patched versions, so added
+    paragraph to desciption: field from Release reference.
