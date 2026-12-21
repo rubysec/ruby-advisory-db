@@ -1,0 +1,44 @@
+---
+gem: carrierwave
+ghsa: jhqg-hwv8-pgxm
+url: https://github.com/carrierwaveuploader/carrierwave/security/advisories/GHSA-jhqg-hwv8-pgxm
+title: CarrierWave sends uploads to ImageMagick with no policy of its own
+date: 2026-12-21
+description: |
+  CarrierWave::MiniMagick and CarrierWave::RMagick pass an upload to
+  ImageMagick with no coder policy of their own. Whether a coder that can read
+  or write other files is reachable depends entirely on the ImageMagick policy
+  of the host. On a host that does not deny those coders, one upload can reach
+  them. Processing runs while the file is cached, during the upload request.
+
+  This affects applications that include CarrierWave::MiniMagick or
+  CarrierWave::RMagick, process uploads or validate dimensions, and accept
+  uploads from untrusted users.
+
+  ### Patches
+
+  Upgrade to 3.1.5 or later on the 3.x line, or to 4.0.0.rc2 or later.
+  Including either module adds CarrierWave's own policy on top of the host
+  policy. It denies MSL, EPHEMERAL, TEXT, URL coders, indirect file reads,
+  Ghostscript and the formats it reads, and ImageMagick's built-in SVG
+  renderer, and it caps image dimensions and memory. An application that needs
+  a denied format can set dangerously_trust_image_magick_policy and keep a
+  policy of its own.
+
+  RMagick has to be loaded by CarrierWave so that it reads this policy. When
+  Bundler has already loaded the rmagick gem, CarrierWave raises.
+cvss_v3: 7.4
+patched_versions:
+  - ">= 3.1.5, < 4.0.0.beta"
+  - ">= 4.0.0.rc2"
+related:
+  url:
+    - https://github.com/carrierwaveuploader/carrierwave/security/advisories/GHSA-jhqg-hwv8-pgxm
+    - https://github.com/carrierwaveuploader/carrierwave/releases/tag/v3.1.5
+    - https://rubygems.org/gems/carrierwave/versions/3.1.5
+notes: |
+  Published on carrierwaveuploader/carrierwave. No CVE is assigned, and the
+  advisory is not in the GitHub Advisory Database yet, so the GHSA sync does
+  not import it. cvss_v3 is the repository advisory score. The vulnerable
+  range is every release before 3.1.5, plus 4.0.0.beta and 4.0.0.rc. Only
+  applications that process uploads with MiniMagick or RMagick are exposed.

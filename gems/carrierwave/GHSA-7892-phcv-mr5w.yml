@@ -1,0 +1,35 @@
+---
+gem: carrierwave
+ghsa: 7892-phcv-mr5w
+url: https://github.com/carrierwaveuploader/carrierwave/security/advisories/GHSA-7892-phcv-mr5w
+title: "CarrierWave cache name \"..\" moves the cache when move_to_store is on"
+date: 2026-12-21
+description: |
+  The cache filename check allows a name made only of dots. A cache name whose
+  filename is ".." therefore passes. With file storage and move_to_store
+  enabled, storing that name moves the shared cache directory and runs chmod
+  0644 on the store directory. On a directory, that mode removes the traversal
+  bit, so every stored file becomes unreachable. With the default of
+  move_to_store left off, the same name raises before anything is moved. The
+  cache name is taken from the documented column_cache field.
+
+  ### Patches
+
+  Upgrade to 3.1.5 or later on the 3.x line, or to 4.0.0.rc2 or later. A cache
+  filename that is only dots is refused. Through the column_cache field it is
+  ignored, as any other invalid cache name is.
+cvss_v3: 5.4
+patched_versions:
+  - ">= 3.1.5, < 4.0.0.beta"
+  - ">= 4.0.0.rc2"
+related:
+  url:
+    - https://github.com/carrierwaveuploader/carrierwave/security/advisories/GHSA-7892-phcv-mr5w
+    - https://github.com/carrierwaveuploader/carrierwave/releases/tag/v3.1.5
+    - https://rubygems.org/gems/carrierwave/versions/3.1.5
+notes: |
+  Published on carrierwaveuploader/carrierwave. No CVE is assigned, and the
+  advisory is not in the GitHub Advisory Database yet, so the GHSA sync does
+  not import it. cvss_v3 is the repository advisory score. The vulnerable
+  range is every release before 3.1.5, plus 4.0.0.beta and 4.0.0.rc. The
+  directory move happens only with file storage and move_to_store enabled.

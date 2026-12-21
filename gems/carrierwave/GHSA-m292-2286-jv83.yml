@@ -1,0 +1,50 @@
+---
+gem: carrierwave
+ghsa: m292-2286-jv83
+url: https://github.com/carrierwaveuploader/carrierwave/security/advisories/GHSA-m292-2286-jv83
+title: "CarrierWave::Vips does not block libvips untrusted operations"
+date: 2026-12-21
+description: |
+  CarrierWave::Vips processes an upload without asking libvips to block
+  operations that are unsafe for untrusted files. CarrierWave never calls
+  Vips.block_untrusted and never sets VIPS_BLOCK_UNTRUSTED. Unlike
+  ImageMagick, libvips has no policy file from the operating system, so this
+  switch is the only control, and it is left off. This is the same missing
+  mitigation Rails fixed for Active Storage in CVE-2026-66066.
+
+  ImageProcessing 2 blocks those operations itself when image_processing/vips
+  is loaded, on libvips 8.13 and ruby-vips 2.2.1 or later. An application on
+  ImageProcessing 1 stays exposed, as does one on an older libvips or
+  ruby-vips, where ImageProcessing 2 skips the call. CarrierWave::Vips was
+  added in 2.2.0.
+
+  ### Patches
+
+  Upgrade to 3.1.5 or later on the 3.x line, or to 4.0.0.rc2 or later. On
+  ImageProcessing 1, CarrierWave calls Vips.block_untrusted(true). On
+  ImageProcessing 2 it leaves that to ImageProcessing. If libvips is older
+  than 8.13 or ruby-vips is older than 2.2.1, CarrierWave raises instead of
+  processing the file.
+
+  An application already on ImageProcessing 2 with libvips 8.13 and ruby-vips
+  2.2.1 or later is not affected. Otherwise, set VIPS_BLOCK_UNTRUSTED in the
+  application environment until you can upgrade.
+cvss_v3: 5.9
+unaffected_versions:
+  - "< 2.2.0"
+patched_versions:
+  - ">= 3.1.5, < 4.0.0.beta"
+  - ">= 4.0.0.rc2"
+related:
+  cve:
+    - 2026-66066
+  url:
+    - https://github.com/carrierwaveuploader/carrierwave/security/advisories/GHSA-m292-2286-jv83
+    - https://github.com/carrierwaveuploader/carrierwave/releases/tag/v3.1.5
+    - https://rubygems.org/gems/carrierwave/versions/3.1.5
+notes: |
+  Published on carrierwaveuploader/carrierwave. No CVE is assigned, and the
+  advisory is not in the GitHub Advisory Database yet, so the GHSA sync does
+  not import it. cvss_v3 is the repository advisory score. CarrierWave::Vips
+  was added in 2.2.0, so earlier releases are unaffected. 4.0.0.beta and
+  4.0.0.rc are affected; 4.0.0.rc2 is patched.

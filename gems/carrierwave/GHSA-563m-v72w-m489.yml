@@ -1,0 +1,40 @@
+---
+gem: carrierwave
+ghsa: 563m-v72w-m489
+url: https://github.com/carrierwaveuploader/carrierwave/security/advisories/GHSA-563m-v72w-m489
+title: CarrierWave content type allowlist accepts a file served as another type
+date: 2026-12-21
+description: |
+  An uploader that allows uploads by content type alone accepts a file whose
+  extension names a type the list does not allow. File storage keeps that
+  extension, and a web server then serves the file as the type the extension
+  maps to, including HTML, SVG, XHTML and XML. A user who can upload can
+  therefore store a script that runs on the application origin.
+
+  The same upload also passes a content type denylist of image/svg+xml.
+  GHSA-7g26-2qgj-chfg closed that denylist case for a different channel in
+  3.1.3. Uploaders that process the original with MiniMagick refuse these
+  files. Uploaders that store the original unchanged are affected.
+
+  ### Patches
+
+  Upgrade to 3.1.5 or later on the 3.x line, or to 4.0.0.rc2 or later. A
+  content type list now also checks the type the file extension names, and
+  refuses a file with no extension unless the list allows
+  application/octet-stream.
+cvss_v3: 5.4
+patched_versions:
+  - ">= 3.1.5, < 4.0.0.beta"
+  - ">= 4.0.0.rc2"
+related:
+  ghsa:
+    - 7g26-2qgj-chfg
+  url:
+    - https://github.com/carrierwaveuploader/carrierwave/security/advisories/GHSA-563m-v72w-m489
+    - https://github.com/carrierwaveuploader/carrierwave/releases/tag/v3.1.5
+    - https://rubygems.org/gems/carrierwave/versions/3.1.5
+notes: |
+  Published on carrierwaveuploader/carrierwave. No CVE is assigned, and the
+  advisory is not in the GitHub Advisory Database yet, so the GHSA sync does
+  not import it. cvss_v3 is the repository advisory score. The vulnerable
+  range is every release before 3.1.5, plus 4.0.0.beta and 4.0.0.rc.

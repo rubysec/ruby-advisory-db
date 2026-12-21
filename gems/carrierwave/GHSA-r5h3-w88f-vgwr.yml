@@ -1,0 +1,40 @@
+---
+gem: carrierwave
+ghsa: r5h3-w88f-vgwr
+url: https://github.com/carrierwaveuploader/carrierwave/security/advisories/GHSA-r5h3-w88f-vgwr
+title: CarrierWave remote download reads the whole body before size checks
+date: 2026-12-21
+description: |
+  When an application accepts the remote URL attribute, the download reads the
+  whole response into one String, keeps it in memory, and copies it into the
+  cache. The uploader size_range check runs only after that. Nothing on this
+  path honors Content-Length, counts bytes, or limits the total time. A short
+  request can therefore make the worker hold and write a body of any size, or
+  hold a thread while a host keeps sending. Extension and content type checks
+  run at the same later point, and the request body limit on the front server
+  does not apply, because the downloaded body never passes through it.
+
+  ### Patches
+
+  Upgrade to 3.1.5 or later on the 3.x line, or to 4.0.0.rc2 or later. A
+  download stops once it passes the maximum of size_range, or 50 MB when
+  size_range sets no maximum. A Content-Length over that limit is refused
+  before the body is read. The download is allowed 10 seconds plus one second
+  per MB, 60 seconds at the 50 MB default. On 3.1.5 a download raises unless
+  net-http 0.10.0 or later is loaded, which needs Ruby 2.7, and unless
+  ssrf_filter 1.1 or later is loaded.
+cvss_v3: 6.5
+patched_versions:
+  - ">= 3.1.5, < 4.0.0.beta"
+  - ">= 4.0.0.rc2"
+related:
+  url:
+    - https://github.com/carrierwaveuploader/carrierwave/security/advisories/GHSA-r5h3-w88f-vgwr
+    - https://github.com/carrierwaveuploader/carrierwave/releases/tag/v3.1.5
+    - https://rubygems.org/gems/carrierwave/versions/3.1.5
+notes: |
+  Published on carrierwaveuploader/carrierwave. No CVE is assigned, and the
+  advisory is not in the GitHub Advisory Database yet, so the GHSA sync does
+  not import it. cvss_v3 is the repository advisory score. The repository
+  advisory marks every release before 3.1.5 as affected, including 2.x, plus
+  4.0.0.beta and 4.0.0.rc.

@@ -1,0 +1,46 @@
+---
+gem: carrierwave
+ghsa: 7jpx-mvvv-gx3v
+url: https://github.com/carrierwaveuploader/carrierwave/security/advisories/GHSA-7jpx-mvvv-gx3v
+title: CarrierWave Hash uploads skip multi-value Content-Type splitting
+date: 2026-12-21
+description: |
+  For an upload given as a Hash, the shape used by Sinatra and Padrino and by
+  SanitizedFile.new with a Hash, the client Content-Type is kept as sent. The
+  splitting added for CVE-2023-49090 and CVE-2024-29034 runs only for an
+  object that responds to content_type, which a Hash does not. A value such as
+  "image/png, text/html" therefore matches an allowlist of image/png, and the
+  stored type still contains text/html. Rails uploaded files respond to
+  content_type and are not affected.
+
+  The repository advisory marks this as present since 2.2.6, the 2.x release
+  that shipped the earlier normalization. Releases before 2.2.6 are outside
+  this advisory.
+
+  ### Patches
+
+  Upgrade to 3.1.5 or later on the 3.x line, or to 4.0.0.rc2 or later. A Hash
+  upload is read the same way as an object that responds to content_type: only
+  the first type is kept, and Marcel checks it.
+cvss_v3: 6.8
+unaffected_versions:
+  - "< 2.2.6"
+patched_versions:
+  - ">= 3.1.5, < 4.0.0.beta"
+  - ">= 4.0.0.rc2"
+related:
+  cve:
+    - 2023-49090
+    - 2024-29034
+  url:
+    - https://github.com/carrierwaveuploader/carrierwave/security/advisories/GHSA-7jpx-mvvv-gx3v
+    - https://github.com/carrierwaveuploader/carrierwave/releases/tag/v3.1.5
+    - https://rubygems.org/gems/carrierwave/versions/3.1.5
+notes: |
+  Published on carrierwaveuploader/carrierwave. No CVE is assigned, and the
+  advisory is not in the GitHub Advisory Database yet, so the GHSA sync does
+  not import it. cvss_v3 is the repository advisory score. The published
+  vulnerable range starts at 2.2.6. The reporter said the earliest affected
+  release was not bisected, and 2.2.6 is where the content type normalization
+  this bypasses shipped. 4.0.0.beta and 4.0.0.rc are affected; 4.0.0.rc2 is
+  patched.
