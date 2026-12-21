@@ -16,7 +16,7 @@ description: |
   before_action :store_guest_token
 
   def store_guest_token
-  cookies.permanent.signed[:guest_token] = params[:token] if params[:token]
+    cookies.permanent.signed[:guest_token] = params[:token] if params[:token]
   end
   ```
 
