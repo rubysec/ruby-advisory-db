@@ -1,0 +1,36 @@
+---
+gem: carrierwave
+ghsa: f9qf-x7vh-47jg
+url: https://github.com/carrierwaveuploader/carrierwave/security/advisories/GHSA-f9qf-x7vh-47jg
+title: CarrierWave skips upload checks when storing from a cache name
+date: 2026-12-21
+description: |
+  Content type, extension, size and dimension checks run only before a file is
+  cached. Loading a file back from the cache and then storing it runs none of
+  them. Cache names are not tied to one uploader or one user, and uploaders
+  share a cache directory by default. A cache name taken from a looser
+  uploader, including through the documented column_cache field, can make a
+  stricter uploader store a file it would refuse on a normal upload.
+
+  ### Patches
+
+  Upgrade to 3.1.5 or later on the 3.x line, or to 4.0.0.rc2 or later. The
+  same checks now run when a file is taken from the cache. A refused
+  column_cache value is recorded as an integrity error on the model.
+
+  Until you can upgrade, do not permit the column_cache field from untrusted
+  input.
+cvss_v3: 6.8
+patched_versions:
+  - ">= 3.1.5, < 4.0.0.beta"
+  - ">= 4.0.0.rc2"
+related:
+  url:
+    - https://github.com/carrierwaveuploader/carrierwave/security/advisories/GHSA-f9qf-x7vh-47jg
+    - https://github.com/carrierwaveuploader/carrierwave/releases/tag/v3.1.5
+    - https://rubygems.org/gems/carrierwave/versions/3.1.5
+notes: |
+  Published on carrierwaveuploader/carrierwave. No CVE is assigned, and the
+  advisory is not in the GitHub Advisory Database yet, so the GHSA sync does
+  not import it. cvss_v3 is the repository advisory score. The vulnerable
+  range is every release before 3.1.5, plus 4.0.0.beta and 4.0.0.rc.

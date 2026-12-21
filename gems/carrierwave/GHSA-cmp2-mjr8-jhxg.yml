@@ -1,0 +1,42 @@
+---
+gem: carrierwave
+ghsa: cmp2-mjr8-jhxg
+url: https://github.com/carrierwaveuploader/carrierwave/security/advisories/GHSA-cmp2-mjr8-jhxg
+title: CarrierWave extension lists treat metacharacters as regex syntax
+date: 2026-12-21
+description: |
+  The extension allowlist and denylist insert a String entry into an anchored
+  regular expression without Regexp.quote, so a metacharacter in a configured
+  extension is regex syntax. An allowlist entry of tar.gz also matches tarXgz.
+  The content type allowlist and denylist already quote String entries, which
+  is what the CVE-2026-44587 fix added in 3.1.3 and 2.2.7. The two extension
+  matchers were not given the same treatment. A Regexp entry is still matched
+  as a regular expression, which is the documented behavior.
+
+  ### Patches
+
+  Upgrade to 3.1.5 or later on the 3.x line, or to 4.0.0.rc2 or later. Both
+  matchers quote an entry that is not a Regexp.
+
+  Until you can upgrade, write an entry that contains a metacharacter as a
+  Regexp, for example /tar[.]gz/i instead of the string tar.gz.
+cvss_v3: 4.7
+patched_versions:
+  - ">= 3.1.5, < 4.0.0.beta"
+  - ">= 4.0.0.rc2"
+related:
+  cve:
+    - 2026-44587
+  ghsa:
+    - 7g26-2qgj-chfg
+  url:
+    - https://github.com/carrierwaveuploader/carrierwave/security/advisories/GHSA-cmp2-mjr8-jhxg
+    - https://github.com/carrierwaveuploader/carrierwave/releases/tag/v3.1.5
+    - https://rubygems.org/gems/carrierwave/versions/3.1.5
+notes: |
+  Published on carrierwaveuploader/carrierwave. No CVE is assigned, and the
+  advisory is not in the GitHub Advisory Database yet, so the GHSA sync does
+  not import it. cvss_v3 is the repository advisory score. This is the
+  extension-list form of CVE-2026-44587, which fixed only the content type
+  lists. The vulnerable range is every release before 3.1.5, plus 4.0.0.beta
+  and 4.0.0.rc.

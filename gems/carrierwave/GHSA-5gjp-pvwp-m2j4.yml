@@ -1,0 +1,44 @@
+---
+gem: carrierwave
+ghsa: 5gjp-pvwp-m2j4
+url: https://github.com/carrierwaveuploader/carrierwave/security/advisories/GHSA-5gjp-pvwp-m2j4
+title: CarrierWave keeps an upload extension that disagrees with its type
+date: 2026-12-21
+description: |
+  SanitizedFile keeps the extension supplied with an upload, and nothing
+  checks that the extension matches the content type the allowlist accepted.
+  When content sniffing does not recognize the bytes, the type declared by the
+  client is used, so a file can pass an image allowlist while keeping an
+  extension an image library may treat specially.
+
+  3.1.5 and 4.0.0.rc2 close this together with the other fixes in that
+  release. A content type list also checks the type the extension names,
+  CarrierWave adds an ImageMagick policy that denies the dangerous coders, and
+  libvips blocks its untrusted operations, including the loader that hands a
+  file to ImageMagick. The way CarrierWave names a stored file does not
+  change.
+
+  ### Patches
+
+  Upgrade to 3.1.5 or later on the 3.x line, or to 4.0.0.rc2 or later. See
+  GHSA-563m-v72w-m489, GHSA-jhqg-hwv8-pgxm and GHSA-m292-2286-jv83.
+cvss_v3: 7.4
+patched_versions:
+  - ">= 3.1.5, < 4.0.0.beta"
+  - ">= 4.0.0.rc2"
+related:
+  ghsa:
+    - 563m-v72w-m489
+    - jhqg-hwv8-pgxm
+    - m292-2286-jv83
+  url:
+    - https://github.com/carrierwaveuploader/carrierwave/security/advisories/GHSA-5gjp-pvwp-m2j4
+    - https://github.com/carrierwaveuploader/carrierwave/releases/tag/v3.1.5
+    - https://rubygems.org/gems/carrierwave/versions/3.1.5
+notes: |
+  Published on carrierwaveuploader/carrierwave. No CVE is assigned, and the
+  advisory is not in the GitHub Advisory Database yet, so the GHSA sync does
+  not import it. cvss_v3 is the repository advisory score. The maintainers
+  closed it with the content type, ImageMagick policy and libvips fixes in
+  3.1.5 and 4.0.0.rc2, rather than with a separate change to how files are
+  named.
