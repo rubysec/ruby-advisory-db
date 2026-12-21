@@ -1,0 +1,51 @@
+---
+gem: rubyzip
+ghsa: fmhr-2h97-2qjq
+url: https://github.com/rubyzip/rubyzip/security/advisories/GHSA-fmhr-2h97-2qjq
+title: "`Zip::File#read` and `Entry#get_input_stream` ignore
+  `validate_entry_sizes`, so a checked `entry.size` does
+  not bound memory (zip bomb)"
+date: 2026-12-21
+description: |
+  ### Summary
+
+  Since 2.0, `Zip.validate_entry_sizes` defaults to `true` so that callers can
+  trust an entry's reported size. However, it is only enforced in
+  `Entry#extract`. Reading an entry into memory with `Zip::File#read`,
+  `Entry#get_input_stream.read`, or `Zip::FileSystem` `File.read` inflates the
+  entire DEFLATE stream regardless of how small the declared size is.
+
+  An application following the README's "Reading a Zip file" example (`raise
+  'File too large when extracted' if entry.size > MAX_SIZE` followed by
+  `entry.get_input_stream.read`) is therefore unprotected: a 64 KiB archive
+  declaring `size = 10` returns 64 MiB (1026:1), while `extract` rejects the
+  same archive.
+
+  ### Impact
+
+  Any service that opens untrusted ZIP-based uploads and reads entries into
+  memory via `Zip::File#read`, `entry.get_input_stream.read`, or
+  `Zip::FileSystem` is exposed—including XLSX/DOCX/ODS/CSV-in-zip importers,
+  EPUB/IPA/APK/JAR inspectors, and API/webhook processors—even when the
+  application checks `entry.size` first as recommended in the README.
+
+  With DEFLATE's ~1000:1 compression ratio and no total bound enforced on
+  in-memory reads, a few MiB of uploaded archive can force gigabytes of Ruby
+  heap allocation, triggering OOM kills or heavy swap thrashing and sustained
+  denial of service. There is no confidentiality or integrity impact.
+
+  ## Affected versions:
+
+  All `rubyzip` 3.x releases up to `3.8.0` and `master` (`b769932`);
+  2.x is also affected (unsupported).
+cvss_v3: 7.5
+patched_versions:
+  - ">= 3.9.0"
+related:
+  url:
+    - https://rubygems.org/gems/rubyzip/versions/3.9.0
+    - https://github.com/rubyzip/rubyzip/releases/tag/v3.9.0
+    - https://github.com/rubyzip/rubyzip/security/advisories/GHSA-fmhr-2h97-2qjq
+notes: |
+  - No CVE from GHSA URL.
+  - cvss_v3 from GHSA URL.
