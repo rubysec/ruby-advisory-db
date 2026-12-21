@@ -1,0 +1,66 @@
+---
+gem: psych
+ghsa: g66p-mmhj-j648
+url: https://github.com/ruby/psych/security/advisories/GHSA-g66p-mmhj-j648
+title: Possible memory exhaustion in Psych.safe_load and Psych.load
+  through attacker-named instance variables
+date: 2026-11-30
+description: |
+  ### Update: Incomplete fix, patched in 5.5.4.
+
+  The fix in 5.5.1 was incomplete.
+
+  A !str or !ruby/string mapping with no str: key still called
+  instance_variable_set on nil, which interned one
+  attacker-chosen name per load call before raising FrozenError. A
+  !ruby/data-with-ivars mapping with no members: key had the same problem.
+  5.5.4 raises TypeError for the former and allocates an anonymous Data for
+  the latter, so no name is interned.
+
+  Versions 5.5.1 through 5.5.3 are affected by this remaining path.
+
+  ### Summary
+
+  Psych.safe_load is meant for untrusted YAML, but with no permitted_classes
+  it still lets a document set instance variables on the plain String and Hash
+  objects it returns. Each instance variable name becomes a symbol that Ruby
+  never garbage collects. Psych.load permits Symbol by default, and a document
+  could also set instance variables on the Symbol class object itself. An
+  attacker can exhaust the memory of any process that loads
+  attacker-controlled YAML with safe_load, load, safe_load_file, load_file or
+  YAML.load.
+
+  ### Impact
+
+  This is a denial of service through memory exhaustion (CWE-770, CWE-400).
+  Any application that passes attacker-controlled YAML to Psych.safe_load,
+  Psych.load, Psych.safe_load_file, Psych.load_file or YAML.load is affected,
+  even with the default settings and no permitted_classes. Each request
+  permanently adds memory to the process, and the leak survives garbage
+  collection, so it only goes away when the process restarts.
+
+  Users should upgrade to 5.5.4.
+  If you can't upgrade right away, validate untrusted YAML with yaml-schema
+  (https://github.com/tenderlove/yaml-schema) before loading it, or use
+  Psych.parse and reject !str, !ruby/string and
+  !ruby/hash-with-ivars nodes that contain mappings.
+
+  ### Credits
+
+  Samuel Giddins (segiddins) reported the instance variable symbol leak. mozat
+  reported the !str path that sets instance variables on a class object. Both
+  reports came through HackerOne. Curiosity0070 reported the remaining !str
+  path fixed in 5.5.4.
+unaffected_versions:
+  - "< 2.0.0"
+patched_versions:
+  - ">= 5.5.4"
+related:
+  url:
+    - https://rubygems.org/gems/psych/versions/5.5.4
+    - https://github.com/ruby/psych/releases/tag/v5.5.4
+    - https://github.com/ruby/psych/compare/v5.5.3...v5.5.4
+    - https://github.com/ruby/psych/security/advisories/GHSA-g66p-mmhj-j648
+notes: |
+  - No CVE from GHSA URL.
+  - "Low" severity from GHSA URL.

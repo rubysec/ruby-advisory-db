@@ -1,0 +1,50 @@
+---
+gem: psych
+ghsa: jq8v-72r3-49jr
+url: https://github.com/ruby/psych/security/advisories/GHSA-jq8v-72r3-49jr
+title: "Psych::Emitter emits an uninitialized event when a string cannot be
+  converted to UTF-8"
+date: 2026-12-12
+description: |
+  ### Impact
+
+  `Psych::Emitter` ignored the return value of libyaml's
+  `yaml_*_event_initialize` functions. These fail without initializing the
+  event when an anchor, tag or value is not valid UTF-8, for example a String
+  that is valid in its own encoding but has no UTF-8 mapping, such as `"\x81"`
+  in Windows-1252. Psych then emitted the uninitialized event, which could
+  make libyaml read and free memory that had already been freed.
+
+  An application that serializes attacker-influenced strings or symbols with
+  `YAML.dump`, `#to_yaml` or `Psych::Emitter` can be made to abort, or to spin
+  at 100% CPU while ignoring SIGTERM. Freed heap bytes may also be written
+  into the emitted YAML.
+
+  Loading YAML is not affected.
+
+  The JRuby (`java` platform) gem is not affected.
+
+  ### Patches
+
+  Fixed in psych 5.5.4 by https://github.com/ruby/psych/pull/823.
+
+  ### Workarounds
+
+  Convert untrusted strings to UTF-8 before dumping, for example
+  `str.encode(Encoding::UTF_8, invalid: :replace, undef: :replace)`.
+
+  ### Credits
+
+  Fixed by Kouhei Sutou. Reported by Mohsin Mukhtiar Lashari, Shameer Kashif
+  and Khizar Ali Shah, and independently by Steven Johnstone.
+patched_versions:
+  - ">= 5.5.4"
+related:
+  url:
+    - https://rubygems.org/gems/psych/versions/5.5.4
+    - https://github.com/ruby/psych/releases/tag/v5.5.4
+    - https://github.com/ruby/psych/compare/v5.5.3...v5.5.4
+    - https://github.com/ruby/psych/security/advisories/GHSA-jq8v-72r3-49jr
+notes: |
+  - No CVE from GHSA URL.
+  - "Moderate" severity from GHSA URL.
