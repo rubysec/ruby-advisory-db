@@ -27,16 +27,18 @@ description: |
   and in our testing it handled the same document, and one 500,000
   levels deep, without trouble.
 
-   How the failure looks depends on the Ruby version.
-   * On Ruby 3.4 the process segfaults immediately.
-   * On Ruby 3.2 and 4.0 the overflow is first raised as a rescuable
-     SystemStackError, but the VM is left damaged and the process aborts
-     at a later garbage collection. Rescuing the exception therefore
-     does not protect an application. Availability is the only impact;
-     we found no memory-corruption primitive.
+  How the failure looks depends on the Ruby version.
+  * On Ruby 3.4 the process segfaults immediately.
+  * On Ruby 3.2 and 4.0 the overflow is first raised as a rescuable
+    SystemStackError, but the VM is left damaged and the process aborts
+    at a later garbage collection. Rescuing the exception therefore
+    does not protect an application. Availability is the only impact;
+    we found no memory-corruption primitive.
 
-  This is the same input shape as #147, which in 0.x surfaced as
-   a rescuable SystemStackError from the Ruby renderer.
+  This is the same input shape as
+  [commonmarker#147](https://github.com/gjtorikian/commonmarker/issues/147),
+  which in 0.x surfaced as a rescuable SystemStackError from the Ruby
+  renderer.
 cvss_v3: 6.5
 unaffected_versions:
   - "< 1.1.0"
