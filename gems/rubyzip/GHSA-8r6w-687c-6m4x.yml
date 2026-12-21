@@ -1,0 +1,48 @@
+---
+gem: rubyzip
+ghsa: 8r6w-687c-6m4x
+url: https://github.com/rubyzip/rubyzip/security/advisories/GHSA-8r6w-687c-6m4x
+title: Opening a crafted zip file allocates memory far out of proportion
+  to its size
+date: 2026-11-29
+description: |
+  ## Summary
+
+  When `Zip::File` opens an archive, it reads the local extra field of every
+  central directory entry from the local header offset that entry declares.
+  Nothing checks that these offsets are distinct, and there is no overall
+  limit. A small archive can contain many central directory entries that all
+  point at a single local header carrying a 64 KiB extra field. Each entry
+  then keeps its own copy of that extra field in memory, so memory use grows
+  by about 64 KiB per 46-byte central directory entry.
+
+  This happens when the archive is opened, before any entry is read or
+  extracted. The existing protections do not apply: `validate_entry_sizes`
+  runs only during extraction, and `validate_declared_number_of_entries`
+  passes because the entry count is honest.
+
+  This is the same family as CVE-2019-16892 (archive metadata driving resource
+  use), through a different path.
+
+  ## Impact
+
+  Any application that opens untrusted zip files with `Zip::File` is affected:
+  upload handlers, and anything that processes zip-based formats such as
+  `.xlsx`, `.docx` or `.jar`. A small upload can make the process allocate
+  memory hundreds of times its size before the application inspects any entry,
+  which can exhaust memory on workers that accept uploads. Upload size limits
+  do not help much, because the amplification is applied to whatever size is
+  allowed.
+cvss_v3: 5.3
+patched_versions:
+  - ">= 3.7.1"
+related:
+  cve:
+    - 2019-16892
+  url:
+    - https://rubygems.org/gems/rubyzip/versions/3.7.1
+    - https://github.com/rubyzip/rubyzip/blob/v3.7.1/Changelog.md#371-2026-11-29
+    - https://github.com/rubyzip/rubyzip/security/advisories/GHSA-8r6w-687c-6m4x
+notes: |
+  - No CVE from GHSA URL.
+  - cvss_v3 from GHSA URL.

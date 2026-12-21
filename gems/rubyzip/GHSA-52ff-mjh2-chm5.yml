@@ -1,0 +1,46 @@
+---
+gem: rubyzip
+ghsa: 52ff-mjh2-chm5
+url: https://github.com/rubyzip/rubyzip/security/advisories/GHSA-52ff-mjh2-chm5
+title: AES-encrypted entries can be modified without detection because the
+  authentication code check is skipped
+date: 2026-11-29
+description: |
+  ### Summary
+
+  rubyzip checks the WinZip AES authentication code (HMAC-SHA1-80) only when
+  the decompressor happens to consume the entry's full declared compressed
+  size. An attacker who can modify an AES-encrypted archive, without knowing
+  the password, can enlarge the declared size and append padding. The
+  decompressor then stops before the end of the declared data, the
+  authentication code is never checked, and rubyzip returns tampered plaintext
+  with no error.
+
+  AES-CTR provides no integrity on its own, so the authentication code is the
+  only control against modification. Ciphertext bits map directly to plaintext
+  bits, so an attacker who knows or guesses part of the plaintext can change
+  it in a targeted way.
+
+  ### Impact
+
+  Any application that relies on AES encryption to detect tampering with
+  archives it stores or receives is affected. That includes archives in shared
+  storage, backups, or transfer. An attacker with write access to the archive
+  can modify encrypted content without knowing the password, and rubyzip will
+  return it as if it were authentic. Confidentiality is not affected.
+
+  AES decryption was added in 3.1.0, so 3.1.0 through 3.7.0
+  (and unreleased 3.8.0) are affected.
+cvss_v3: 5.3
+unaffected_versions:
+  - "< 3.1.0"
+patched_versions:
+  - ">= 3.7.1"
+related:
+  url:
+    - https://rubygems.org/gems/rubyzip/versions/3.7.1
+    - https://github.com/rubyzip/rubyzip/releases/tag/v3.7.1
+    - https://github.com/rubyzip/rubyzip/security/advisories/GHSA-52ff-mjh2-chm5
+notes: |
+  - No CVE from GHSA URL.
+  - cvss_v3 from GHSA URL.
