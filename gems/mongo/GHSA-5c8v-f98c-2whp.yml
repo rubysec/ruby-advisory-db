@@ -10,7 +10,7 @@ description: |
   An information exposure weakness in the connection string handling
   of the MongoDB Ruby Driver can place credential material from the
   application's own configuration into the text of a parsing error,
-  Where an existing redaction control does not apply. A party able
+  where an existing redaction control does not apply. A party able
   to read the application's error output or logs may thereby obtain
   database credential text together with deployment coordinates.
   The condition arises entirely within the embedding application
