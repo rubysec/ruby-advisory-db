@@ -1,0 +1,44 @@
+---
+gem: flavour_saver
+ghsa: rxv9-9xmh-m53r
+url: https://github.com/FlavourSaver/FlavourSaver/security/advisories/GHSA-rxv9-9xmh-m53r
+title: Arbitrary code execution in FlavourSaver via Delegator-wrapped context objects
+date: 2026-12-21
+description: |
+  The fix for GHSA-xj2f-r7rp-rcgh, released in 4.0.3 and 5.0.1, did not fully
+  cover objects wrapped in a Ruby Delegator (SimpleDelegator or
+  DelegateClass). An attacker who can control the content of a FlavourSaver
+  template can execute arbitrary code if the template can reach a delegator
+  that wraps an object which reports that it responds to every method name.
+
+  You are affected if untrusted users can write or edit the templates your
+  application renders, and an object a template can reach is a Delegator
+  around an object whose respond_to? answers true for every name.
+  ActiveSupport::OrderedOptions, which Rails returns from config.x and
+  config_for, is one such object. A delegator whose own respond_to_missing?
+  answers true for every name is affected in the same way. A malicious
+  template can then run shell commands and evaluate Ruby code with the
+  privileges of the rendering process.
+
+  Delegators around objects that report their methods accurately, such as a
+  Struct, a Hash or a model, are not affected. Contexts made only of plain
+  data are not affected. Passing untrusted data to a template you wrote
+  yourself is not affected.
+
+  Method calls on a delegator were checked against the wrapped object as if
+  they would be forwarded with public_send, which cannot reach private
+  methods. Ruby's Delegator forwards with __send__, which can, so a wrapped
+  object that claimed to respond to system, eval or exec had the private
+  Kernel method of that name called.
+
+  Fixed in 4.0.4 (4.x line) and 5.0.2 (5.x line). If you cannot upgrade, do
+  not expose a Delegator to templates written by untrusted users, or do not
+  render templates from untrusted sources.
+cvss_v3: 8.1
+patched_versions:
+  - "~> 4.0.4"
+  - ">= 5.0.2"
+related:
+  url:
+    - https://github.com/FlavourSaver/FlavourSaver/security/advisories/GHSA-xj2f-r7rp-rcgh
+    - https://github.com/FlavourSaver/FlavourSaver/security/advisories/GHSA-98g2-gr9f-f85r
