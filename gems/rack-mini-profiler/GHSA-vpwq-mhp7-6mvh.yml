@@ -1,0 +1,39 @@
+---
+gem: rack-mini-profiler
+ghsa: vpwq-mhp7-6mvh
+url: https://github.com/MiniProfiler/rack-mini-profiler/security/advisories/GHSA-vpwq-mhp7-6mvh
+title: Snapshots page and profiler templates render request data
+  unescaped, allowing cross-site scripting
+date: 2026-12-10
+description: |
+  ## Impact
+
+  An attacker can run JavaScript on the application's origin in the
+  browser of anyone who can view the profiler, by getting them to
+  open a crafted link to the profiler's snapshots page. The script
+  runs with that user's session in the application. Those users are
+  the admins and developers the application authorized to see the
+  profiler, or, with authorization_mode = :allow_all, anyone who
+  can reach the app, such as a developer running it locally.
+
+  This affects every application that mounts the middleware, in
+  the default configuration, including Rails apps. The attacker
+  needs no account. The victim only has to open the link while
+  holding the profiler cookie, which is sent on cross-site navigations.
+
+  ## Credit
+
+  czj reported this issue and supplied a patch.
+cvss_v4: 5.1
+patched_versions:
+  - ">= 5.0.2"
+related:
+  url:
+    - https://rubygems.org/gems/rack-mini-profiler/versions/5.0.2
+    - https://github.com/MiniProfiler/rack-mini-profiler/blob/master/CHANGELOG.md#502---2026-12-10
+    - https://github.com/MiniProfiler/rack-mini-profiler#snapshots
+    - https://github.com/MiniProfiler/rack-mini-profiler/security/advisories/GHSA-vpwq-mhp7-6mvh
+notes: |
+  - No CVE from GHSA URL.
+  - cvss_v4 from GHSA URL.
+  - date from /gems/ and CHANGELOG URL.
