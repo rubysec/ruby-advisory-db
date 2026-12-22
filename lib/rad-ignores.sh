@@ -379,3 +379,5 @@ rm -f \
 
 # 11/18/2026: Ruby-Central/cfp-app software/NOT A GEM or language/Unreviewed
 # https://github.com/advisories/GHSA-rwg8-28hv-mwx6
+
+# 12/22/2206: GHSA-7657-w9xm-phj4: Duplicate of developer advisory.
