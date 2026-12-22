@@ -1,0 +1,38 @@
+---
+gem: pdf-reader
+ghsa: rch6-9fhj-fjp3
+url: https://github.com/yob/pdf-reader/security/advisories/GHSA-rch6-9fhj-fjp3
+title: ToUnicode CMap bfrange expansion exhausts CPU and memory
+date: 2026-12-20
+description: |
+  PDF::Reader::CMap expands every beginbfrange range in a font's
+  ToUnicode CMap into one Hash entry per source code, with no limit
+  on the range span, the number of ranges, or the total map size.
+  Because a 4-byte surrogate pair decodes to a code point up to
+  U+10FFFF, a single 29-byte line such as
+  `<D800DC00> <DBFFDFFF> <0041>` covers 1,048,576 codes. Repeating
+  it, and adding font labels that point at the same font, lets a PDF
+  of 1-2.5 KB use minutes of CPU and several GB of memory during
+  ordinary text extraction (page.text).
+
+  This is the same pattern as CVE-2026-155652 (CID /W ranges
+  expanded without bounds). The CMap bfrange code path was not
+  changed by that fix or by the other denial of service fixes from
+  2026-12-11, and the CMap stream is too small for the new stream
+  size cap to apply.
+cvss_v3: 7.5
+patched_versions:
+  - ">= 2.17.0"
+related:
+  url:
+    - https://rubygems.org/gems/pdf-reader/versions/2.17.0
+    - https://github.com/yob/pdf-reader/security/advisories/GHSA-rch6-9fhj-fjp3
+    - https://github.com/yob/pdf-reader/pull/665
+    - https://github.com/yob/pdf-reader/commit/51703aca413e64d8b35fd7aa91f0a69c19feb145
+notes: |
+  - No CVE from GHSA URL.
+  - cvss_v3 from GHSA URL.
+  - Not yet in the global GitHub Advisory Database.
+  - Fix #665 (commit 51703ac) was merged on 2026-12-20. It is in
+    the v2.17.0 tag, where CMap#bfrange_type_one stores the range
+    instead of expanding it.
