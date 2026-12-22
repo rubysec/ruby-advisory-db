@@ -1,0 +1,36 @@
+---
+gem: graphql-docs
+ghsa: 756g-6v8q-6gj7
+url: https://github.com/brettchalupa/graphql-docs/security/advisories/GHSA-756g-6v8q-6gj7
+title: Path Traversal in GraphQLDocs::App allows arbitrary file read
+date: 2026-12-21
+description: |
+  GraphQLDocs::App (the Rack application introduced in graphql-docs 6.0.0)
+  serves static assets under /assets/<path> by joining the raw request path
+  onto lib/graphql-docs/layouts/assets without validating that the resolved
+  path remains within the assets directory.
+
+  An unauthenticated remote attacker can send requests containing ".." path
+  segments to read arbitrary files readable by the server process, such as
+  application secrets, environment files, or system files.
+
+  Only deployments serving documentation via GraphQLDocs::App (standalone Rack
+  or mounted in Rails) are affected. Users using only the static site generator
+  (GraphQLDocs.build) are not affected.
+
+  This issue is fixed in graphql-docs 6.0.1, which resolves the requested asset
+  path and verifies that it remains strictly within the bundled layouts/assets
+  directory before reading the file.
+cvss_v3: 7.5
+unaffected_versions:
+  - "< 6.0.0"
+patched_versions:
+  - ">= 6.0.1"
+related:
+  url:
+    - https://rubygems.org/gems/graphql-docs/versions/6.0.1
+    - https://github.com/brettchalupa/graphql-docs/releases/tag/v6.0.1
+    - https://github.com/brettchalupa/graphql-docs/security/advisories/GHSA-756g-6v8q-6gj7
+notes: |
+  - No CVE assigned yet on GHSA URL.
+  - cvss_v3 and date from GHSA URL.
