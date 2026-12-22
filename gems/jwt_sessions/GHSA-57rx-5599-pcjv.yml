@@ -1,0 +1,31 @@
+---
+gem: jwt_sessions
+ghsa: 57rx-5599-pcjv
+url: https://github.com/tuwukee/jwt_sessions/security/advisories/GHSA-57rx-5599-pcjv
+title: "Signature not verified on refresh-by-access path"
+date: 2026-12-01
+description: |
+  ### Summary
+
+  Applications that use the refresh-by-access flow
+  (`refresh_by_access_allowed: true` together with `claimless_payload` and
+  `refresh_by_access_payload`, as documented in the README) do not verify the
+  signature of the access token presented to the refresh endpoint.
+
+  ### Impact
+
+  An authenticated user can obtain a validly signed access token with
+  arbitrary claims, for example another user's identifier or a different role.
+  This can lead to impersonation of other users and privilege escalation in
+  applications which trust those claims.
+cvss_v3: 8.1
+patched_versions:
+  - ">= 3.4.1"
+related:
+  url:
+    - https://rubygems.org/gems/jwt_sessions/versions/3.4.1
+    - https://github.com/tuwukee/jwt_sessions/blob/main/CHANGELOG.md#341-december-1-2026
+    - https://github.com/tuwukee/jwt_sessions/security/advisories/GHSA-57rx-5599-pcjv
+notes: |
+  - No CVE from GHSA URL.
+  - cvss_v3 from GHSA URL.
