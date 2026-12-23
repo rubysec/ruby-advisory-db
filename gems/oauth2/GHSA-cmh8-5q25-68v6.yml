@@ -86,9 +86,6 @@ unaffected_versions:
 patched_versions:
   - ">= 2.0.26"
 related:
-  ghsa:
-    - 5vvg-pvhp-hv2m
-    - h653-95qw-h2mp
   url:
     - https://rubygems.org/gems/oauth2/versions/2.0.26
     - https://github.com/ruby-oauth/oauth2/blob/v2.0.26/CHANGELOG.md#2026---2026-10-25
