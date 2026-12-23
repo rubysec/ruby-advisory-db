@@ -50,7 +50,7 @@ description: |
   works: OrdersController#show now authorizes the individual request
   against params[:token] without ever writing it to the cookie.
 
-  # Upgrading the Solidus gem does not fix existing stores.
+  **Upgrading the Solidus gem does not fix existing stores.**
 
   The vulnerable code was copied into your application when the storefront
   was generated, so every existing store must patch its own controllers.
