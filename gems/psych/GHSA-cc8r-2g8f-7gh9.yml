@@ -44,4 +44,4 @@ related:
     - https://github.com/ruby/psych/security/advisories/GHSA-cc8r-2g8f-7gh9
 notes: |
   - No CVE from GHSA URL.
-  - "Low" severity from GHSA URL.
+  - "Moderate" severity from GHSA URL.
