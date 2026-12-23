@@ -53,21 +53,13 @@ description: |
   filtered, so users who turn it on (in staging, in CI, while debugging an
   incident) are likely to rely on that.
 
-  The [CHANGELOG line](https://github.com/ruby-oauth/oauth2/blob/986f73d7602b8609c40cef6d0d3198fcd1d138db/CHANGELOG.md#L224)
-  just below the cited entry adds "debug logging has always been, and remains,
-  opt-in. It is turned off by default."
-  That is true, and it is why I rate this Medium and not higher. It does not
-  change what an enabled setting leaks, and CVSS v3.1 (section 2.1) says Base
-  metrics are scored assuming the configuration that the attack requires. A
-  user who follows the README's advice to use debug logging cautiously, and
+  A user who follows the README's advice to use debug logging cautiously, and
   enables it in a shared environment, still gets credentials in cleartext
   while the documentation says they are filtered.
 
   A leaked `client_secret` is a long-lived application credential. A leaked
   refresh token or password grants account access until it is rotated. The
-  leak itself is confidentiality only. (The Faraday-before-2 behavior in
-  Reproduction step 5 affects only requests made with debug logging on and
-  does not change the score.)
+  leak itself is confidentiality only.
 
   The failure is silent. The same log shows `[FILTERED]` for the
   `Authorization` header and for JSON strings, so someone reading it has no
