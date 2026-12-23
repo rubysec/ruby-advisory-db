@@ -1,0 +1,46 @@
+---
+gem: rdoc
+ghsa: r7hm-9qmr-qfh4
+url: https://github.com/ruby/rdoc/security/advisories/GHSA-r7hm-9qmr-qfh4
+title: Path traversal in the ri documentation server on Windows
+date: 2026-12-22
+description: |
+  ### Summary
+
+  On Windows, the documentation server started by `ri --server` returns files
+  from outside its template directory when the request path contains
+  backslashes. Anyone who can reach the port can read files on the same drive
+  that the server's user can read. Severity: medium (CVSS 3.1 5.9). Linux and
+  macOS are not affected.
+
+  An outside researcher reported this by email to security@ruby-lang.org on
+  2026-12-17. I am filing it here as an rdoc maintainer.
+
+  ### Impact
+
+  Path traversal (CWE-22) that discloses files. It affects Windows users who
+  run `ri --server`, or `gem server` with rdoc 7.x or earlier. An attacker who
+  can reach the port, for example on the same network, can read any file on
+  the same drive that the user can read, such as
+  `%USERPROFILE%\.gem\credentials`.
+
+  Workaround:
+
+  On Windows, do not run `ri --server` or `gem server` on a
+  network you do not trust.
+
+  A fix is ready and reviewed. It rejects backslashes and NUL bytes in the
+  path and serves only files inside the template directory.
+cvss_v3: 5.9
+unaffected_versions:
+  - "< 4.0.0"
+patched_versions:
+  - ">= 8.2.0"
+related:
+  url:
+    - https://rubygems.org/gems/rdoc/versions/8.2.0
+    - https://github.com/ruby/rdoc/releases/tag/v8.2.0
+    - https://github.com/ruby/rdoc/security/advisories/GHSA-r7hm-9qmr-qfh4
+notes: |
+  - No CVE from GHSA URL.
+  - cvss_v3 from GHSA URL.
