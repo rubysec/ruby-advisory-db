@@ -21,6 +21,8 @@ description: |
   This can lead to impersonation of other users and privilege escalation in
   applications which trust those claims.
 cvss_v3: 8.1
+unaffected_versions:
+  - "< 2.0.0"
 patched_versions:
   - ">= 3.4.1"
 related:
