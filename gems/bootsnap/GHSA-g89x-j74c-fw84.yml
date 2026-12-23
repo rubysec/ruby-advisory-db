@@ -1,0 +1,67 @@
+---
+gem: bootsnap
+ghsa: g89x-j74c-fw84
+url: https://github.com/rails/bootsnap/security/advisories/GHSA-g89x-j74c-fw84
+title: Incorrect Default Permissions and Uncontrolled Search Path Element
+  and Exposure of Resource to Wrong Sphere in bootsnap
+date: 2026-12-23
+description: |
+  Bootsnap creates its compile cache directories with permissions that are
+  group-writable under a group-shared umask (umask 002), and loads cache
+  entries via `RubyVM::InstructionSequence.load_from_binary` after validating
+  only a key header (ruby version, source file size and mtime), with no check
+  of who wrote the cache file. As a result, a lower-privilege user who can
+  write a cache directory (same group under umask 002, or a
+  world/group-writable `BOOTSNAP_CACHE_DIR`) can replace a cache entry with
+  malicious bytecode, which the higher-privilege process executes on its next
+  `require` of the corresponding source file. This is a local privilege
+  escalation (CWE-276 insecure default permissions + CWE-427 untrusted
+  bytecode load).
+
+  ## Impact
+
+  Local privilege escalation. A lower-privilege local user who can write the
+  Bootsnap cache directory (a same-group user under umask 002, or any local
+  user when the cache dir / `BOOTSNAP_CACHE_DIR` is world or group writable)
+  replaces a cached entry with malicious bytecode. The higher-privilege
+  process loads and executes it via
+  `RubyVM::InstructionSequence.load_from_binary` on its next boot or
+  `require`, with no authentication of the cache content. The result is
+  arbitrary code execution as the identity running the app (a service/deploy
+  user, or root for a privileged boot/cron process running Ruby with
+  Bootsnap).
+
+  Demonstrated end to end with two real users (transcript inlined below, ruby
+  4.0.5 and 3.3.8): attacker `poc_attacker` (uid 1001, in the victim's group)
+  overwrote the group-writable cache, and the injected code executed as the
+  victim `kali` (uid 1000). A deferred `Process.uid` in the payload proves
+  execution in the victim process, not the attacker's.
+
+  ## Affected
+
+  - Bootsnap (github.com/rails/bootsnap, RubyGems `bootsnap`), all versions
+    through the current release v1.27.0.
+
+  - Compile cache (ISeq): `ext/bootsnap/bootsnap.c`, `atomic_write_cache_file`
+    (write) and `bs_fetch` / `open_cache_file` (read).
+
+  - Load path cache: `lib/bootsnap/load_path_cache/store.rb` creates its
+    directory and file with the default `Dir.mkdir` / `File.open` modes
+    (subject to umask only) and loads it without any ownership check. Whoever
+    can write it can redirect `require "foo"` to an arbitrary file, which is
+    also code execution.
+
+  - Ruby: the cross-uid LPE was demonstrated on ruby 4.0.5 and ruby 3.3.8. The
+    mechanism (`load_from_binary` executes the cached bytecode) is
+    version-independent.
+cvss_v3: 6.7
+patched_versions:
+  - ">= 1.27.1"
+related:
+  url:
+    - https://rubygems.org/gems/bootsnap/versions/1.27.1
+    - https://github.com/rails/bootsnap/blob/main/CHANGELOG.md#1271
+    - https://github.com/rails/bootsnap/security/advisories/GHSA-g89x-j74c-fw84
+notes: |
+  - No CVE from GHSA URL.
+  - cvss_v3 from GHSA URL.
