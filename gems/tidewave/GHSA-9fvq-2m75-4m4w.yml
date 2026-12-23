@@ -1,0 +1,38 @@
+---
+gem: tidewave
+cve: 2026-158256
+ghsa: 9fvq-2m75-4m4w
+url: https://github.com/tidewave-ai/tidewave_rails/security/advisories/GHSA-9fvq-2m75-4m4w
+title: Servers which bind on all interfaces give access to MCP tools
+date: 2026-12-22
+description: |
+  Servers which bind on all interfaces (e.g. bin/rails s -b 0.0.0.0)
+  expose MCP tools beyond localhost. Tidewave 0.9.2 fixes it by setting
+  config.tidewave.allow_remote_access to false. Existing users must
+  either upgrade or explicitly set the same configuration to false.
+
+  ## Reporter
+
+  Zachariah Mithani (AploSec)
+cvss_v3: 8.8
+cvss_v4: 8.7
+unaffected_versions:
+  - "< 0.2.0"
+patched_versions:
+  - ">= 0.9.2"
+related:
+  ghsa:
+    - 8qqp-x482-68m4
+  url:
+    - https://nvd.nist.gov/vuln/detail/CVE-2026-158256
+    - https://rubygems.org/gems/tidewave/versions/0.9.2
+    - https://github.com/tidewave-ai/tidewave_rails/blob/main/CHANGELOG.md#v092-2026-12-22
+    - https://github.com/tidewave-ai/tidewave_rails/commit/ebe4e1610cbacafbec047d90682de5a1ffa34e94
+    - https://github.com/tidewave-ai/tidewave_rails/blob/v0.9.1/lib/tidewave.rb#L446-L456
+    - https://github.com/tidewave-ai/tidewave_rails/blob/v0.9.1/lib/tidewave/configuration.rb#L7-L9
+    - https://www.vulncheck.com/advisories/tidewave-for-rails-0.2.0-before-0.9.2-rce-via-insecure-allow-remote-access-default
+    - https://github.com/tidewave-ai/tidewave_rails/security/advisories/GHSA-9fvq-2m75-4m4w
+notes: |
+  - cvss_v4 for both advisories from GHSA URLs.
+  - cve and cvss_v3 from GHSA-8qqp-x482-68m4 URL.
+  - Combine GHSA-8qqp-x482-68m4 (unreviewed) with GHSA-9fvq-2m75-4m4w's data.
