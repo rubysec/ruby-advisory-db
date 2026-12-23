@@ -1,0 +1,47 @@
+---
+gem: avo
+ghsa: m2gp-mw28-29mh
+url: https://github.com/avo-hq/avo/security/advisories/GHSA-m2gp-mw28-29mh
+title: Stored cross-site scripting in Avo radio fields
+date: 2026-11-25
+description: |
+  ## Summary
+
+  On Avo 3, the radio field printed the record's stored value as raw HTML on the
+  index and show pages. Avo also saves any value sent for that field, not only the
+  options the field lists. A user who can edit a record could save markup such as
+  an `<img onerror>` in that column, and it ran as script in the session of every
+  Avo user who opened the record or its list.
+
+  An app is exposed when it has a `radio` field on a plain string column and
+  someone with fewer rights than the viewer can write that column, through Avo or
+  through the app's own forms. An inclusion validation on the model keeps such a
+  value from being stored.
+
+  Avo 4 is not affected from `4.0.0.beta.17` on, where these pages print the
+  escaped option label. The first sixteen Avo 4 betas had the same templates as
+  Avo 3.
+
+  ## Patches
+
+  Fixed in **avo 3.34.4**.
+
+  Both pages now print the value as text.
+
+  Avo 3 apps that use avo-pro or avo-advanced also need **3.34.4** of avo-pro,
+  avo-advanced, avo-dashboards, avo-menu and avo-dynamic_filters, because they pin
+  the avo version exactly. Run `bundle update avo` together with those gems.
+
+  Commit: avo-hq/avo@ebfff3de6 (3.x).
+
+  ## Workarounds
+
+  Upgrade. Until then, add an inclusion validation on the model for every column a
+  `radio` field edits, so only the listed options can be stored, and check the
+  values that are already stored.
+cvss_v3: 7.3
+unaffected_versions:
+  - "< 3.14.1"
+patched_versions:
+  - ">= 3.34.4, < 4.0.0.beta.1"
+  - ">= 4.0.0.beta.17"

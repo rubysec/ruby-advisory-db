@@ -1,0 +1,79 @@
+---
+gem: pagy
+ghsa: v472-jp5g-c53f
+url: https://github.com/ddnexus/pagy/security/advisories/GHSA-v472-jp5g-c53f
+title: Unbounded keynav pagination can exhaust server memory
+date: 2026-11-18
+description: |
+  ### Summary
+
+  The `keynav_js` paginator decodes the `page` request parameter
+  (base64url-encoded JSON) into internal pagination state without validation. When
+  the decoded cursor contains a `page_cutoff`, the record query is executed with
+  the LIMIT removed (`@set.limit(nil)`), trusting the client-supplied cursor to
+  bound the page. A single unauthenticated request with a crafted `page` parameter
+  therefore loads an entire table's matching rows into memory — a
+  denial-of-service vector.
+
+  ### Details
+
+  **Root cause.** `Pagy::Keyset::Keynav#assign_page`
+  (`gem/lib/pagy/classes/keyset/keynav.rb`) destructures the client-supplied
+  cursor straight into pagination state, with no validation:
+
+  ```ruby
+  storage_key, @page, @last, @prior_cutoff, @page_cutoff = @options[:page]
+  ```
+
+  `@options[:page]` comes from `Pagy::KeynavJsPaginator.paginate`
+  (`gem/lib/pagy/toolbox/paginators/keynav_js.rb`), which base64url/JSON-decodes
+  the request `page` parameter via `Keyset.decode`. The only check is an equality
+  test between the request cookie and the first decoded element; sending no `pagy`
+  cookie together with a `null` storage key passes it.
+
+  When a `page_cutoff` is present, `Keynav#fetch_records` runs
+  `@set.limit(nil).to_a`, intentionally dropping the LIMIT and trusting the (now
+  attacker-controlled) cutoff to bound the page. A forged cutoff produces `SELECT
+  ... WHERE (NOT (...)) ORDER BY ...` with no LIMIT clause, so the database
+  returns every matching row and the ORM materializes them all into memory in a
+  single request.
+
+  ### Impact
+
+  Any application paginating with `pagy(:keynav_js, ...)`. An unauthenticated
+  client can, with a single crafted `page` parameter, make the server run an
+  unbounded query and load the entire matching result set into memory, degrading
+  or exhausting the process. Confirmed against the shipped `gem/apps/keynav.ru`
+  demo.
+
+  CWE-770 (Allocation of Resources Without Limits or Throttling). CVSS v3.1
+  `AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H` = 7.5 (High).
+
+  A related reflected-XSS issue with the same root cause (unvalidated keynav
+  cursor) is reported in a separate advisory.
+
+  ### Patches
+
+  Fixed in 43.8.3.
+
+  - The decoded `page` array is validated: the types, the range of `page` and
+    `last`, and the position of each cutoff. A malformed array restarts the
+    pagination from page 1.
+  - The visited pages are always fetched with a LIMIT, so a forged cutoff can no
+    longer pull more than one page of records.
+
+  The fix was reviewed and verified by @7a6163, who also reported the
+  vulnerability.
+
+  ### Workarounds
+
+  Upgrade to 43.8.3 or later. Until then, the only workaround is to replace
+  `:keynav_js` with another paginator (e.g. `:keyset` or `:countless`).
+cvss_v3: 7.5
+unaffected_versions:
+  - "< 43.0.0.a"
+patched_versions:
+  - ">= 43.8.3"
+notes: |
+  RubyGems releases 43.0.0.rc1 through 43.0.0.rc4 ship the same unvalidated
+  keynav cursor handling as 43.0.0.

@@ -1,0 +1,52 @@
+---
+gem: graphiti
+ghsa: j9mp-m572-x8f9
+url: https://github.com/graphiti-api/graphiti/security/advisories/GHSA-j9mp-m572-x8f9
+title: Graphiti grouped statistics can disclose restricted attributes
+date: 2026-09-04
+description: |
+  ### Summary
+
+  `stats[group_by]` is passed to ActiveRecord's `#group` without being checked
+  against the resource. The group key becomes the key of the returned statistic,
+  so the caller receives the distinct values of any column of the table, with
+  frequencies. `filter`, `sort` and `fields` validate the same attribute name and
+  refuse it.
+
+  ### Impact
+
+  Any caller that may read a resource may read the distinct values of every column
+  of that resource's table: columns no resource declares, and attributes declared
+  `readable: false`.
+
+  Concrete case. A resource is exposed over a `users` table and declares `email`
+  and `first_name`. The table also carries `reset_password_token`, which is
+  deliberately not declared as an attribute in order to prevent the token being
+  read. `stats[group_by]=reset_password_token` returns the tokens as the keys of
+  the statistic, one key per row.
+
+  Row-level scoping is unaffected: the caller only aggregates over rows it may
+  already read.
+
+  An application cannot mitigate this by declaring fewer attributes, since a group
+  key need not be declared. `can_group?` is `true` for every resource on the
+  ActiveRecord adapter.
+
+  Verified on 1.10.2, 1.13.4, and 2.0.1. Not bisected further.
+
+  ### Patches
+
+  Fixed in 1.13.5 and 2.0.2. `stats[group_by]` now goes through the same attribute
+  check as `sort` and `filter`: an undeclared column raises
+  `Graphiti::Errors::UnknownAttribute` and an attribute declared `readable: false`
+  raises `Graphiti::Errors::InvalidAttributeAccess`. On 2.x graphiti-rails renders
+  both as 400.
+
+  ### Workarounds
+
+  None within the gem. An application can reject any request carrying
+  `stats[group_by]` at the controller or in middleware until it upgrades.
+cvss_v3: 7.5
+patched_versions:
+  - ">= 1.13.5, < 2.0.0.beta.1"
+  - ">= 2.0.2"
