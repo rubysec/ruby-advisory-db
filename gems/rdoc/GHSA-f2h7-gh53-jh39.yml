@@ -1,0 +1,48 @@
+---
+gem: rdoc
+ghsa: f2h7-gh53-jh39
+url: https://github.com/ruby/rdoc/security/advisories/GHSA-f2h7-gh53-jh39
+title: The rdoc preview server lets other websites read the
+  documentation it serves
+date: 2026-12-22
+description: |
+  ### Summary
+
+  `rdoc --server` does not check the Host header and does not stop cross-site
+  loads. While a developer runs the preview, a website they visit can read the
+  documentation of the project, including the method source on class pages.
+  Read-only. Severity: medium (CVSS 3.1 5.3).
+
+  An outside researcher reported the Host header part by email to
+  security@ruby-lang.org on 2026-12-17.
+  I am filing it here as an rdoc maintainer.
+
+  ### Impact
+
+  Missing origin validation (CWE-346) that discloses information. It affects
+  developers who run `rdoc --server` on a private project and visit a hostile
+  website while it runs. The site can read the documentation and the source
+  excerpts in it. It cannot change anything.
+
+  The same weakness was rated medium in other development servers
+  (webpack-dev-server CVE-2025-30359 and CVE-2025-30360, Vite CVE-2025-24010).
+
+  Workaround:
+
+  Stop `rdoc --server` before you visit websites you do not trust.
+
+  A fix is ready and reviewed: a Host allow-list (localhost, *.localhost and
+  IP literals) and a `Cross-Origin-Resource-Policy: same-origin` header.
+cvss_v3: 5.3
+unaffected_versions:
+  - "< 8.0.0"
+patched_versions:
+  - ">= 8.2.0"
+related:
+  url:
+    - https://rubygems.org/gems/rdoc/versions/8.2.0
+    - https://github.com/ruby/rdoc/releases/tag/v8.2.0
+    - https://github.com/ruby/rdoc/security/advisories/GHSA-f2h7-gh53-jh39
+notes: |
+  - No CVE from GHSA URL.
+  - cvss_v3 from GHSA URL.
