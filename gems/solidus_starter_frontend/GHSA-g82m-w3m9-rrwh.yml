@@ -91,7 +91,7 @@ related:
     - qj34-2493-vx9f
   url:
     - https://rubygems.org/gems/solidus_starter_frontend
-    - https://github.com/solidusio/solidus_starter_frontend/commit/7a5c9d7fe9c84d2fe667736314921b6d6f84fb77
+    - https://github.com/solidusio/solidus_starter_frontend/commit/70ec210ad5b5134a9451136f233b17c30895a942
     - https://github.com/solidusio/solidus/security/advisories/GHSA-g82m-w3m9-rrwh
 notes: |
   - `solidus_storefront` from GHSA URL not found under rubygems.org URL.
