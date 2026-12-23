@@ -37,17 +37,13 @@ description: |
   Five of these keys (`client_secret`, `refresh_token`, `code_verifier`,
   `assertion` and `access_token`) are on oauth2's **default** list of filtered
   keys, and they still leak. **Adding keys to `filtered_debug_keys` does not
-  help:** with `password`, `client_assertion` and `code` added, 8 of the 14
-  reproduction scenarios still leak, every one of them a Hash or Array body
-  (Reproduction, step 3). The same log shows `[FILTERED]` for the
-  `Authorization` header and for JSON response strings (Reproduction, step 2),
-  so the feature is active but incomplete.
+  help**, because secrets in Hash and Array bodies still leak. The same log
+  shows `[FILTERED]` for the `Authorization` header and for JSON response
+  strings, so the feature is active but incomplete.
 
   Reading the output requires access to the log destination (application logs,
   or a shared log pipeline). `OAUTH_DEBUG` is opt-in, and the README says
   debug logging "should still be used cautiously in production environments".
-  The proof uses synthetic values only and does not involve any real log or
-  credential.
 
   ### Impact
 
