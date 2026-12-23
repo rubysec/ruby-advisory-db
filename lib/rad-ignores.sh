@@ -380,4 +380,5 @@ rm -f \
 # 11/18/2026: Ruby-Central/cfp-app software/NOT A GEM or language/Unreviewed
 # https://github.com/advisories/GHSA-rwg8-28hv-mwx6
 
-# 12/22/2206: GHSA-7657-w9xm-phj4: Duplicate of developer advisory.
+# 12/22/2026: GHSA-7657-w9xm-phj4: Duplicate of developer advisory.
+rm -f gems/faye-websocket/CVE-2026-150129.yml
