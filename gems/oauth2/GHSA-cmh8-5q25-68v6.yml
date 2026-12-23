@@ -71,24 +71,10 @@ description: |
   treated logging of request and response bodies through `OAUTH_DEBUG` as a
   security fix.
 
-  **Until a fix is released,** adding keys to `filtered_debug_keys` does not
-  protect Hash bodies. The mitigations are not to enable `OAUTH_DEBUG` where
-  the logs are shared, or to pass a `logger:` that writes to a restricted
-  destination.
-
-  I did not score the opt-in `OAUTH_DEBUG` setting as attack complexity, for
-  the reason given above.
-
-  Two published advisories for closely related
-  failures carry the same vector and score, both Medium 5.5 and CWE-532 only:
-  [GHSA-5vvg-pvhp-hv2m](https://github.com/advisories/GHSA-5vvg-pvhp-hv2m)
-  (Snowflake Connector for Python: the `SecretDetector` logging formatter,
-  when enabled, did not fully redact JWT tokens and certain private key
-  formats) and
-  [GHSA-h653-95qw-h2mp](https://github.com/advisories/GHSA-h653-95qw-h2mp)
-  (Ansible: `no_log` values shown at increased verbosity). I understand the
-  setting is off by default and documented as a debugging aid, and I defer to
-  your assessment of whether that changes the rating in your context.
+  **If you cannot upgrade to 2.0.26 or later,** adding keys to
+  `filtered_debug_keys` does not protect Hash bodies. The mitigations are not
+  to enable `OAUTH_DEBUG` where the logs are shared, or to pass a `logger:`
+  that writes to a restricted destination.
 
   ## Affects
 
