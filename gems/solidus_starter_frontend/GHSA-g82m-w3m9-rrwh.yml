@@ -13,11 +13,13 @@ description: |
   CartLineItemsController) write the token request parameter directly
   into the permanent signed guest_token cookie without any verification:
 
+  ```ruby
   before_action :store_guest_token
 
   def store_guest_token
     cookies.permanent.signed[:guest_token] = params[:token] if params[:token]
   end
+  ```
 
   The guest_token cookie identifies a guest's cart and authorizes access
   to their orders. Because any visitor can obtain a valid token by
