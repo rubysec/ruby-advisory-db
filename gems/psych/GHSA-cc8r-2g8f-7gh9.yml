@@ -1,0 +1,47 @@
+---
+gem: psych
+ghsa: cc8r-2g8f-7gh9
+url: https://github.com/ruby/psych/security/advisories/GHSA-cc8r-2g8f-7gh9
+title: Exponential CPU and memory use in Psych.safe_load and Psych.load
+  through nested single-element !!omap entries
+date: 2026-12-08
+description: |
+  ### Summary
+
+  Psych.safe_load is meant for untrusted YAML, but a document of a few hundred
+  bytes can make it do exponential work. When an entry of an !!omap sequence
+  has only one element, Psych builds that element twice, once as the key and
+  once as the value. Nesting such entries doubles the work at every level
+  while the input grows by 11 bytes per level. The document uses no anchors or
+  aliases, so the default aliases: false does not help, and no
+  permitted_classes are needed.
+
+  ### Impact
+
+  This is a denial of service through CPU and memory exhaustion (CWE-400). Any
+  application that passes attacker-controlled YAML to Psych.safe_load,
+  Psych.load, Psych.safe_load_file, Psych.load_file or YAML.load is affected,
+  even with the default settings and no permitted_classes. Time doubles with
+  every 11 bytes of input and memory grows with it: the reporter measured
+  about 10 seconds for a 248-byte document, and 1.36 GB of memory for a
+  259-byte document.
+
+  Users should upgrade to 5.5.2.
+  If you can't upgrade right away, validate untrusted YAML with yaml-schema
+  (https://github.com/tenderlove/yaml-schema) before loading it, or use
+  Psych.parse and reject sequences tagged !omap,
+  !!omap or tag:yaml.org,2002:omap.
+
+  ### Credits
+
+  coca1 reported this issue through HackerOne.
+patched_versions:
+  - ">= 5.5.2"
+related:
+  url:
+    - https://rubygems.org/gems/psych/versions/5.5.2
+    - https://github.com/ruby/psych/compare/v5.5.1...v5.5.2
+    - https://github.com/ruby/psych/security/advisories/GHSA-cc8r-2g8f-7gh9
+notes: |
+  - No CVE from GHSA URL.
+  - "Moderate" severity from GHSA URL.
