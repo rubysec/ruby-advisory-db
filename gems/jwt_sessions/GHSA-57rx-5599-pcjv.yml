@@ -12,6 +12,8 @@ description: |
   `refresh_by_access_payload`, as documented in the README) do not verify the
   signature of the access token presented to the refresh endpoint.
 
+  Applications which do not use refresh-by-access are not affected.
+
   ### Impact
 
   An authenticated user can obtain a validly signed access token with
