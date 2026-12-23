@@ -1,0 +1,62 @@
+---
+gem: prosemirror_to_html
+ghsa: 6gj3-5qf2-wwvv
+url: https://github.com/etaminstudio/prosemirror_to_html/security/advisories/GHSA-6gj3-5qf2-wwvv
+title: Stored cross-site scripting in ProseMirror HTML output
+date: 2026-08-12
+description: |
+  ### Impact
+
+  The prosemirror_to_html gem is vulnerable to stored Cross-Site Scripting (XSS)
+  through malicious HTML attribute *names* and `javascript:` URLs. CVE-2025-64501
+  added escaping of attribute *values*, but attribute names are still written to
+  the output verbatim, and URL-scheme values are not neutralized.
+
+  The attribute names come directly from the keys of the `attrs` object in the
+  ProseMirror JSON, which is controlled by whoever authors the document —
+  typically an end user of a rich-text editor whose content is stored and later
+  rendered for other readers. Escaping the value accomplishes nothing when the
+  *key* is the payload.
+
+  **Who is impacted:**
+  - Any application using prosemirror_to_html to convert ProseMirror documents to
+    HTML
+  - Applications that store and render user-generated ProseMirror content are at
+    highest risk (stored/persistent XSS)
+  - End users viewing the rendered HTML output could have malicious JavaScript
+    executed in their browsers
+
+  This is distinct from CVE-2025-64501, which addressed attribute values only.
+
+  ### Patches
+
+  A fix is available in version **0.4.0**. The patch runs the rendered output
+  through the Loofah HTML sanitizer (allowlist-based), stripping disallowed
+  attributes and event handlers, removing unsafe URL schemes, and dropping unknown
+  elements. Users should upgrade to **0.4.0** or later.
+
+  ### Workarounds
+
+  Until upgrading, pass the HTML output through a sanitization library before
+  displaying it, and/or enforce a strict Content Security Policy:
+
+  ```ruby
+  html = ProsemirrorToHtml::Renderer.new.render(document)
+  safe_html = Loofah.fragment(html).scrub!(:strip).to_s
+  ```
+
+  ```
+  Content-Security-Policy: default-src 'self'; script-src 'self'
+  ```
+
+  ### References
+
+  - Vulnerable code:
+    https://github.com/etaminstudio/prosemirror_to_html/blob/97ade44/lib/prosemirror_to_html.rb#L236
+  - Fix: https://github.com/etaminstudio/prosemirror_to_html/pull/12
+  - [OWASP XSS Prevention Cheat
+    Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html)
+  - [CWE-79](https://cwe.mitre.org/data/definitions/79.html)
+cvss_v3: 7.6
+patched_versions:
+  - ">= 0.4.0"

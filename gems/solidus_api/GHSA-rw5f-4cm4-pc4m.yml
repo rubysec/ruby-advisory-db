@@ -1,0 +1,104 @@
+---
+gem: solidus_api
+ghsa: rw5f-4cm4-pc4m
+url: https://github.com/solidusio/solidus/security/advisories/GHSA-rw5f-4cm4-pc4m
+title: Solidus user management can allow privilege escalation
+date: 2026-10-07
+description: |
+  ### Summary
+
+  A back-office user whose role grants only
+  `Spree::PermissionSets::UserManagement` can become a full administrator. They
+  can assign themselves the `admin` role by submitting `user[spree_role_ids][]` to
+  the admin users controller, or set an administrator's password through `PUT
+  /api/users/:id` and log in as them. Either request is enough on its own.
+
+  ### Details
+
+  `UserManagement` is meant to stop short of administrator access: it grants
+  `:read` but not `:manage` on `Spree::Role`, and grants `:update_password` only
+  for users without roles. Two code paths do not enforce that:
+
+  - `Spree::UserMethods#update_spree_roles` filters the submitted roles with
+    `Spree::Role.accessible_by(ability)`, which checks read access. Every role
+    passes, including `admin`. `Spree::Admin::UsersController#update` and
+    `#create` read `spree_role_ids` from the request and pass it to this method.
+    The user form hides the role checkboxes from these users, but the controller
+    accepts the parameter.
+  - `Spree::Api::UsersController#update` permits `password` and
+    `password_confirmation` for any user the caller can `:update`. The admin
+    controller removes them unless the caller has `:update_password` on the target
+    user; the API has no such check.
+
+  ### Impact
+
+  An account intended for customer service or user administration can take full
+  control of the store: all customer data and order history, payment method
+  configuration and store settings. It can also remove the `admin` role from
+  legitimate administrators.
+
+  Only stores that assign `Spree::PermissionSets::UserManagement` to a non-admin
+  role are affected. A default installation defines only the `admin` and `default`
+  roles and is not affected.
+
+  ### Patches
+
+  Fixed in `solidus_core` and `solidus_api` 4.7.2 and 4.6.4. Older release series
+  will not be patched and should upgrade.
+
+  Assigning or removing a role now requires `:manage` on that role. Custom
+  permission sets that relied on `can :read, Spree::Role` to let a role assign
+  roles must grant `can :manage, Spree::Role` instead.
+
+  The users API now ignores `password` and `password_confirmation` on update
+  unless the caller is updating their own account or has `:update_password` on the
+  target user.
+
+  ### Workarounds
+
+  If you cannot upgrade, add a permission set that closes both paths and assign it
+  after `UserManagement`:
+
+  ```ruby
+  # app/models/restrict_user_management.rb
+  class RestrictUserManagement < Spree::PermissionSets::Base
+    def activate!
+      cannot :manage, Spree::Role
+      cannot :update, Spree.user_class do |user|
+        user.spree_roles.any?
+      end
+    end
+  end
+  ```
+
+  ```ruby
+  # config/initializers/spree.rb
+  Spree.config do |config|
+    config.roles.assign_permissions :your_role, [
+      "Spree::PermissionSets::UserManagement",
+      "RestrictUserManagement"
+    ]
+  end
+  ```
+
+  This is stricter than the patch: these users can no longer edit any user who has
+  a role, including their own account, and the user form no longer lists roles for
+  them.
+
+  Alternatively, do not assign `Spree::PermissionSets::UserManagement` to any role
+  held by users who should not be administrators.
+
+  Neither the patch nor the workaround reverts roles or passwords that have
+  already been changed. Review who holds the `admin` role:
+
+  ```ruby
+  Spree.user_class.joins(:spree_roles).where(spree_roles: {name: "admin"})
+  ```
+
+  ### Credit
+
+  Reporter: @samipmainali
+cvss_v3: 7.2
+patched_versions:
+  - ">= 4.6.4, < 4.7.0"
+  - ">= 4.7.2"

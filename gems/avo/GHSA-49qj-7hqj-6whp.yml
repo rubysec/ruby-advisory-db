@@ -1,0 +1,91 @@
+---
+gem: avo
+ghsa: 49qj-7hqj-6whp
+url: https://github.com/avo-hq/avo/security/advisories/GHSA-49qj-7hqj-6whp
+title: Avo permits cross-tenant Active Storage attachment deletion
+date: 2026-08-10
+description: |
+  ### Summary
+  `AttachmentsController#destroy` authorizes the `delete_<attachment_name>?`
+  policy on the **parent record** (`@record`, set from `params[:id]`) but then
+  calls a **global, unscoped**
+  `ActiveStorage::Attachment.find(params[:attachment_id])` to perform the
+  destruction. An authenticated Avo user with delete permission on **any** record
+  in resource X can therefore destroy **any** Active Storage attachment in the
+  system — including attachments belonging to records they do not own and to
+  entirely different tenants.
+
+  ### Details
+  ```ruby
+  # app/controllers/avo/attachments_controller.rb
+  def destroy
+    if authorized_to :delete                                       # checks policy on @record
+      attachment = ActiveStorage::Attachment.find(params[:attachment_id])  # GLOBAL FIND — no scope!
+      if attachment.present?
+        ActiveRecord::Base.transaction do
+          @destroyed = attachment
+          attachment.destroy!                                       # destroys cross-tenant attachment
+          @record.reload
+          unless @record.save
+            @destroyed = nil
+            raise ActiveRecord::Rollback                            # only triggers if attacker's own
+          end                                                       # @record fails validation
+        end
+        ...
+
+  private
+
+  def authorized_to(action)
+    @resource.authorization.authorize_action(
+      "#{action}_#{params[:attachment_name]}?",
+      record: @record,                                              # <-- authz scoped to PARENT
+      raise_exception: false
+    )
+  end
+  ```
+
+  The `unless @record.save` rollback only triggers if the attacker's *own*
+  `@record` fails validation after reload — which it won't, because the destroyed
+  attachment was on a *different* record.
+
+  ### Impact
+
+  Any authenticated Avo user who can delete an attachment on a single record they
+  legitimately control can delete **any** Active Storage attachment in the
+  application — across records, models, and tenants. Attachments are destroyed
+  permanently and are not recoverable through Avo.
+
+  This is not limited to setups without authorization. It is exploitable in
+  correctly configured deployments where policies are enforced — through `avo-pro`
+  on Avo 3, or `avo-authorization` on Avo 4 — because the attacker passes
+  `delete_<field>?` legitimately on their own record and only then supplies the
+  victim's `attachment_id`.
+
+  ### Patches
+
+  | Line | Fixed in |
+  | ---- | -------- |
+  | Avo 3 | **3.32.2** |
+  | Avo 4 | **4.1.5** |
+
+  Present since `v2.0.0`. In `v2.0.0`–`v2.27.1` this endpoint performed no
+  authorization check at all; from `v2.28.0` a field-level check ran against the
+  URL record but was never bound to the globally-resolved attachment.
+
+  ### Workarounds
+
+  Override `Avo::AttachmentsController#destroy` to scope the attachment lookup to
+  the URL record and its validated attachment association before calling
+  `destroy!`. Failing that, restrict Avo access to fully trusted administrators
+  until you can upgrade.
+
+  ### Acknowledgements
+
+  This issue was reported independently by several researchers. All are credited
+  on this advisory.
+cvss_v3: 8.1
+unaffected_versions:
+  - "< 2.0.0"
+patched_versions:
+  - ">= 3.32.2, < 4.0.0.beta.1"
+  - ">= 4.1.5"
