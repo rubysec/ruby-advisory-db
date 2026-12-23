@@ -1,0 +1,44 @@
+---
+gem: alchemy_cms
+ghsa: 7m4x-9j76-7pcp
+url: https://github.com/AlchemyCMS/alchemy_cms/security/advisories/GHSA-7m4x-9j76-7pcp
+title: Stored XSS via improper escaping in AttachmentSelect and PageSelect
+date: 2026-12-09
+description: |
+  ## Summary
+
+  The admin select components for attachments and pages render the name of the
+  preselected record as raw HTML. A user who can rename an attachment or a
+  page can store markup in that name, and it runs in the admin session of
+  anyone who later opens a select with that record preselected, for example in
+  the link dialog.
+
+  ## Impact
+
+  Stored XSS from the Author or Editor role into the session of any other
+  admin user, including administrators. The script can perform any admin
+  action as the victim, for example create an administrator account. It
+  requires one ordinary click by the victim.
+
+  ## Patches
+
+  Fixed in 8.4.8. `AttachmentSelect` and `PageSelect` now escape the name of
+  the selected item.
+
+  ## Credit
+
+  Reported by Zachariah Mithani (AploSec), who found the attachment name sink.
+  The page name sink was found while fixing it.
+cvss_v3: 8.1
+unaffected_versions:
+  - "< 8.4.0"
+patched_versions:
+  - ">= 8.4.8"
+related:
+  url:
+    - https://rubygems.org/gems/alchemy_cms/versions/8.4.8
+    - https://github.com/AlchemyCMS/alchemy_cms/releases/tag/v8.4.8
+    - https://github.com/AlchemyCMS/alchemy_cms/security/advisories/GHSA-7m4x-9j76-7pcp
+notes: |
+  - No CVE from GHSA URL.
+  - cvss_v3 from GHSA URL.

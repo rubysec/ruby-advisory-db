@@ -1,0 +1,38 @@
+---
+gem: alchemy_cms
+ghsa: 86p5-w6wf-4h35
+url: https://github.com/AlchemyCMS/alchemy_cms/security/advisories/GHSA-86p5-w6wf-4h35
+title: Page move API does not authorize the target parent page
+date: 2026-12-09
+description: |
+  ## Summary
+
+  `PATCH /api/pages/:id/move`, which the admin page tree uses for drag and
+  drop, only authorizes the page being moved. A user who may edit a page can
+  move it below any other page, including a page their role is not allowed to
+  edit (`editable_by:` in `page_layouts.yml`).
+
+  ## Impact
+
+  A user can add pages below pages that the site administrator has reserved
+  for other roles, and change the URLs of their own pages to live under those
+  pages. It does not grant access to the target page or its content, and the
+  moved page does not become restricted.
+
+  ## Credit
+
+  Reported by Aditya Kumar (@adityasunny06help-coder).
+cvss_v3: 2.7
+unaffected_versions:
+  - "< 6.0.0"
+patched_versions:
+  - "~> 8.3.13"
+  - ">= 8.4.8"
+related:
+  url:
+    - https://rubygems.org/gems/alchemy_cms/versions/8.4.8
+    - https://github.com/AlchemyCMS/alchemy_cms/releases/tag/v8.4.8
+    - https://github.com/AlchemyCMS/alchemy_cms/security/advisories/GHSA-86p5-w6wf-4h35
+notes: |
+  - No CVE from GHSA URL.
+  - cvss_v3 from GHSA URL.

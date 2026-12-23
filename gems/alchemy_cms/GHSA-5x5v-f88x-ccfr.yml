@@ -1,0 +1,42 @@
+---
+gem: alchemy_cms
+ghsa: 5x5v-f88x-ccfr
+url: https://github.com/AlchemyCMS/alchemy_cms/security/advisories/GHSA-5x5v-f88x-ccfr
+title: Elements on pages restricted by editable_by can be changed
+  and read by other authors
+date: 2026-12-09
+description: |
+  ## Summary
+
+  Page layouts can restrict which user roles may edit their pages
+  (`editable_by:` in `page_layouts.yml`). The admin elements endpoints do not
+  enforce this. An author whose role is not allowed to edit a page can still
+  create, update, delete, publish and reorder elements on that page. They can
+  also copy the page's elements into the clipboard and paste them onto a page
+  they can edit, and read the draft content there.
+
+  ## Impact
+
+  An author can change, add, delete, publish or unpublish content on pages the
+  site administrator has reserved for other roles, including the start page,
+  and can read the unpublished draft content of those pages. Only users with
+  an Alchemy author role or above can do this, and only on installations that
+  use `editable_by:` in their page layouts.
+
+  ## Credit
+
+  Reported by Aditya Kumar (@adityasunny06help-coder).
+cvss_v3: 5.5
+unaffected_versions:
+  - "< 3.5.0"
+patched_versions:
+  - "~> 8.3.13"
+  - ">= 8.4.8"
+related:
+  url:
+    - https://rubygems.org/gems/alchemy_cms/versions/8.4.8
+    - https://github.com/AlchemyCMS/alchemy_cms/releases/tag/v8.4.8
+    - https://github.com/AlchemyCMS/alchemy_cms/security/advisories/GHSA-5x5v-f88x-ccfr
+notes: |
+  - No CVE from GHSA URL.
+  - cvss_v3 from GHSA URL.

@@ -1,0 +1,82 @@
+---
+gem: alchemy_cms
+ghsa: 5p8g-6282-pjfh
+url: https://github.com/AlchemyCMS/alchemy_cms/security/advisories/GHSA-5p8g-6282-pjfh
+title: Missing authorization on the admin Files and Menus pages
+  discloses draft and members-only pages
+date: 2026-12-09
+description: |
+  ## Summary
+
+  **Missing authorization (CWE-862) in two admin actions, Medium.**
+
+  `Alchemy::Admin::AttachmentsController#show`
+  (`GET /admin/attachments/:id`) and `Alchemy::Admin::NodesController#index`
+  (`GET /admin/nodes`) render the admin
+  pages to anonymous visitors, because their authorization check is satisfied
+  by the guest user's own public read
+  rules.
+
+  - The **File page** lists every page whose draft uses the file, with the
+    page name, page id and a short excerpt of
+  each element: names and excerpts of unpublished draft pages,
+  not-yet-published edits of public pages, and
+  members-only pages that share the file with a public page. It has been open
+  since 8.0.0.
+  - The **Menus page** (opened in 8.3.6 by the fix for GHSA-wppq-8h64-w78r)
+    shows the menus of any site chosen with
+  `?site_id=`, **including sites that are not public**, and the real names of
+  the pages behind menu entries,
+  including menus a site does not render.
+
+  Default install and default roles. The File page only needs an element with
+  a File ingredient, which any site that
+  offers downloads defines (the generated demo element has none).
+
+  ## Impact
+
+  Any Alchemy 8 site with unpublished drafts, members-only pages or non-public
+  sites. An unauthenticated visitor can:
+
+  - learn which pages are being prepared, and the first words of their
+    content, through any file they use;
+  - read unreleased edits of public pages that carry a file;
+  - see members-only pages that share a file with a public page;
+  - read the menus, and so the page structure, of sites that are not public.
+
+  It is the disclosure the vendor fixed in GHSA-mqq5-j7w8-2hgh,
+  GHSA-wppq-8h64-w78r and GHSA-jf87-rrw4-2344,
+  through two admin routes those fixes did not cover (one of them
+  opened by the GHSA-wppq-8h64-w78r fix).
+
+  ## Patches
+
+  Fixed in 8.4.8 and 8.3.13.
+
+  `Admin::NodesController` and `Admin::AttachmentsController` now require
+  the admin module ability (`:index, :alchemy_admin_nodes` and `:index,
+  :alchemy_admin_attachments`) for every action. Only authors and above
+  have it, so guests are redirected to the login page and members to
+  the unauthorized path.
+
+  The 7.4 and 8.0–8.2 lines will not receive a patch.
+  Installs on 7.4.16 or later, or on any 8.0–8.2 release,
+  should upgrade to 8.3.13 or later, or apply the workaround.
+cvss_v3: 5.3
+unaffected_versions:
+  - "< 7.4.16"
+patched_versions:
+  - "~> 8.3.13"
+  - ">= 8.4.8"
+related:
+  ghsa:
+    - mqq5-j7w8-2hgh
+    - wppq-8h64-w78r
+    - jf87-rrw4-2344
+  url:
+    - https://rubygems.org/gems/alchemy_cms/versions/8.4.8
+    - https://github.com/AlchemyCMS/alchemy_cms/releases/tag/v8.4.8
+    - https://github.com/AlchemyCMS/alchemy_cms/security/advisories/GHSA-5p8g-6282-pjfh
+notes: |
+  - No CVE from GHSA URL.
+  - cvss_v3 from GHSA URL.
