@@ -1,0 +1,96 @@
+---
+gem: oauth2
+ghsa: cmh8-5q25-68v6
+url: https://github.com/ruby-oauth/oauth2/security/advisories/GHSA-cmh8-5q25-68v6
+title: "`OAUTH_DEBUG` output logs token-request secrets in cleartext,
+  bypassing the redaction added in 2.0.19"
+date: 2026-10-26
+description: |
+  ## Summary
+
+  Since 2.0.19, `OAUTH_DEBUG=true` output is documented as redacted. The 2.0.19
+  [CHANGELOG entry](https://github.com/ruby-oauth/oauth2/blob/986f73d7602b8609c40cef6d0d3198fcd1d138db/CHANGELOG.md#L223)
+  (PR [#707](https://github.com/ruby-oauth/oauth2/pull/707)) says debug output
+  redacts "Authorization headers and common token/secret fields in headers,
+  query strings, form bodies, and JSON payloads", and the
+  [README](https://github.com/ruby-oauth/oauth2/blob/986f73d7602b8609c40cef6d0d3198fcd1d138db/README.md#L488)
+  says "Sensitive values are filtered from debug logging output". But with the
+  default `token_method: :post`, the request body oauth2 builds for its own
+  token requests reaches the logger as a Ruby `Hash`, not as text. Faraday
+  renders a non-String body with `Hash#inspect` (through `pretty_inspect`), a
+  shape the sanitizer does not handle correctly.
+
+  So with debug logging enabled, these go to the configured logger (default
+  `$stdout`) in cleartext:
+
+  - the `refresh_token` on a refresh;
+  - the `client_secret` when `auth_scheme: :request_body` is used, and the
+    PKCE `code_verifier` and authorization `code` of the authorization-code
+    exchange;
+  - the resource owner's `password` (password grant);
+  - JWT assertions (the JWT bearer grant's `assertion`, and `client_assertion`
+    with `auth_scheme: :private_key_jwt`);
+  - access tokens sent by `AccessToken` with `mode: :body`;
+  - the access and refresh tokens of a token response that a response
+    middleware such as `:json` has already parsed.
+
+  Five of these keys (`client_secret`, `refresh_token`, `code_verifier`,
+  `assertion` and `access_token`) are on oauth2's **default** list of filtered
+  keys, and they still leak. **Adding keys to `filtered_debug_keys` does not
+  help**, because secrets in Hash and Array bodies still leak. The same log
+  shows `[FILTERED]` for the `Authorization` header and for JSON response
+  strings, so the feature is active but incomplete.
+
+  Reading the output requires access to the log destination (application logs,
+  or a shared log pipeline). `OAUTH_DEBUG` is opt-in, and the README says
+  debug logging "should still be used cautiously in production environments".
+
+  ### Impact
+
+  The feature exists for debugging live integrations. Its output goes to
+  application logs or `$stdout` by default, for example a shared log pipeline.
+  Since 2.0.19 the CHANGELOG, README and YARD say sensitive values are
+  filtered, so users who turn it on (in staging, in CI, while debugging an
+  incident) are likely to rely on that.
+
+  A user who follows the README's advice to use debug logging cautiously, and
+  enables it in a shared environment, still gets credentials in cleartext
+  while the documentation says they are filtered.
+
+  A leaked `client_secret` is a long-lived application credential. A leaked
+  refresh token or password grants account access until it is rotated. The
+  leak itself is confidentiality only.
+
+  The failure is silent. The same log shows `[FILTERED]` for the
+  `Authorization` header and for JSON strings, so someone reading it has no
+  cue that request bodies are not covered. The project's own
+  [threat model](https://github.com/ruby-oauth/oauth2/blob/986f73d7602b8609c40cef6d0d3198fcd1d138db/THREAT_MODEL.md#L28-L31)
+  lists "Tokens exposed via logs" as a threat to mitigate ("Avoid logging
+  sensitive tokens"), and an earlier CHANGELOG entry
+  ([!366](https://github.com/ruby-oauth/oauth2/blob/986f73d7602b8609c40cef6d0d3198fcd1d138db/CHANGELOG.md#L673))
+  treated logging of request and response bodies through `OAUTH_DEBUG` as a
+  security fix.
+
+  **If you cannot upgrade to 2.0.26 or later,** adding keys to
+  `filtered_debug_keys` does not protect Hash bodies. The mitigations are not
+  to enable `OAUTH_DEBUG` where the logs are shared, or to pass a `logger:`
+  that writes to a restricted destination.
+
+  ## Affects
+
+  Every published release that has the redaction feature,
+  2.0.19 to 2.0.25, and `main` at `9e2c294`.
+cvss_v3: 5.5
+unaffected_versions:
+  - "< 2.0.19"
+patched_versions:
+  - ">= 2.0.26"
+related:
+  url:
+    - https://rubygems.org/gems/oauth2/versions/2.0.26
+    - https://github.com/ruby-oauth/oauth2/blob/v2.0.26/CHANGELOG.md#2026---2026-10-25
+    - https://github.com/ruby-oauth/oauth2/compare/v2.0.25...v2.0.26
+    - https://github.com/ruby-oauth/oauth2/security/advisories/GHSA-cmh8-5q25-68v6
+notes: |
+  - No CVE from GHSA URL.
+  - cvss_v3 from GHSA URL.
