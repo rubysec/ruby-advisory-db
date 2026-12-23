@@ -1,0 +1,59 @@
+---
+gem: mechanize
+cve: 2026-107714
+ghsa: 5jgv-wc2m-xv99
+url: https://github.com/sparklemotion/mechanize/security/advisories/GHSA-5jgv-wc2m-xv99
+title: Mechanize sends credential headers to a different scheme or port
+  after a redirect
+date: 2026-08-23
+description: |
+  ## Summary
+
+  `mechanize` treated a redirect as same-site whenever the host matched,
+  ignoring the scheme and, for cookies, the port. An `https:` to `http:`
+  redirect to the same host carried `Authorization` and `Cookie` in cleartext,
+  and a redirect to a different port on the same host carried a
+  caller-supplied `Cookie` header.
+
+  ## Impact
+
+  An attacker positioned to observe the network captures credentials from a
+  same-host `https:` to `http:` redirect, because they are sent in cleartext.
+  Separately, a service listening on a different port of the same host
+  receives a `Cookie` header minted for the original port; on a shared or
+  multi-tenant host that service may be under someone else's control.
+  Disclosure only; no integrity or availability impact.
+
+  ## Patches
+
+  Fixed in `mechanize` v2.14.1.
+
+  A redirect crosses an origin when the **scheme, host, or port** changes, per
+  RFC 6454. Credentials and cookies are withheld across any of the three. An
+  `http:` to `https:` redirect changes the origin too and is treated the same
+  way: the credential has already gone out in cleartext by then, so
+  re-authenticating over TLS is the safe default.
+
+  curl reached the same conclusion in commit `6e659993` fixing CVE-2022-27776,
+  where `allow_auth_to_host()` was changed to require host, port and protocol
+  to all match before `Authorization:` or `Cookie:` may follow a redirect.
+
+  A caller-supplied `Cookie` header is now discarded across a port change as
+  well.
+
+  ## Workarounds
+
+  Set `Mechanize#redirect_ok = false` and handle redirects explicitly,
+  inspecting the scheme and port of the target before deciding whether to
+  carry credentials.
+cvss_v3: 5.9
+patched_versions:
+  - ">= 2.14.1"
+related:
+  url:
+    - https://nvd.nist.gov/vuln/detail/CVE-2026-107714
+    - https://rubygems.org/gems/mechanize/versions/2.14.1
+    - https://github.com/sparklemotion/mechanize/blob/main/CHANGELOG.md
+    - https://github.com/sparklemotion/mechanize/security/advisories/GHSA-5jgv-wc2m-xv99
+notes: |
+  - cvss_v3 from nvd.nist.gov and GHSA URLs.

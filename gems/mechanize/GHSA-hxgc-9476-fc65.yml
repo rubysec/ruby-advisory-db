@@ -1,0 +1,59 @@
+---
+gem: mechanize
+ghsa: hxgc-9476-fc65
+url: https://github.com/sparklemotion/mechanize/security/advisories/GHSA-hxgc-9476-fc65
+title: Possible file write outside the save directory in
+  `Mechanize::FileSaver` and `Mechanize::DirectorySaver`
+date: 2026-10-26
+description: |
+  ### Summary
+
+  `Mechanize::FileSaver` and `Mechanize::DirectorySaver` could write the
+  response body to a file outside their save directory.
+
+  - `FileSaver` saves each response to `<host>/<url path>` and kept `..`
+    segments from an absolute URL or a redirect `Location`. It saved
+    `http://example/a/../../../outside.html` to `../outside.html`, relative to
+    the current directory, and could replace an existing file there.
+  - `DirectorySaver` with `decode_filename: true` percent-decoded the filename
+    after removing path separators, so a filename such as `..%2Foutside.html`,
+    from the URL or from the `Content-Disposition` header, was saved outside
+    the configured directory.
+
+  Mechanize 2.14.2 resolves `.` and `..` segments in the URL path, removes
+  path separators from a decoded filename, and raises `Mechanize::Error`
+  rather than write outside the save directory.
+
+  ### Severity
+
+  The Mechanize maintainers have evaluated this as medium severity. Only
+  applications that register `Mechanize::FileSaver`, or
+  `Mechanize::DirectorySaver` with `decode_filename: true`, as a pluggable
+  parser are affected, and only when they fetch from a malicious server or
+  follow a redirect to one. Applications that register neither saver are not
+  affected.
+
+  ### Mitigation
+
+  Upgrade to Mechanize 2.14.2 or later.
+
+  As a workaround for earlier versions, do not register
+  `Mechanize::FileSaver`, and do not pass `decode_filename: true` to
+  `Mechanize::DirectorySaver.save_to`. To save responses, call `#save` with a
+  filename that the application chooses.
+
+  ### Credit
+
+  This issue was responsibly reported by
+  [gilf0ile](https://github.com/gilf0ile).
+cvss_v3: 5.3
+patched_versions:
+  - ">= 2.14.2"
+related:
+  url:
+    - https://rubygems.org/gems/mechanize/versions/2.14.2
+    - https://github.com/sparklemotion/mechanize/blob/main/CHANGELOG.md
+    - https://github.com/sparklemotion/mechanize/security/advisories/GHSA-hxgc-9476-fc65
+notes: |
+  - No CVE from GHSA URL.
+  - cvss_v3 from GHSA URL.
