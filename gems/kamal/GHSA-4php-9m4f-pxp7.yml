@@ -1,0 +1,76 @@
+---
+gem: kamal
+ghsa: 4php-9m4f-pxp7
+url: https://github.com/basecamp/kamal/security/advisories/GHSA-4php-9m4f-pxp7
+title: Kamal boots a vulnerable kamal-proxy by default
+date: 2026-12-23
+description: |
+  ### Impact
+
+  Kamal boots [kamal-proxy](https://github.com/basecamp/kamal-proxy) as the
+  internet-facing proxy on each server. Unless you set the proxy version
+  yourself, affected Kamal versions boot a kamal-proxy with these
+  vulnerabilities:
+
+  - [GHSA-g8jf-9mcc-x4f2](https://github.com/basecamp/kamal-proxy/security/advisories/GHSA-g8jf-9mcc-x4f2):
+    * an unauthenticated remote client can exhaust the proxy with slow or idle
+      connections, making every application behind it unavailable.
+
+  - [GHSA-g5gj-723m-2f9x](https://github.com/basecamp/kamal-proxy/security/advisories/GHSA-g5gj-723m-2f9x):
+    * a client can bypass path-based routing and reach a different service on
+      the same host. This affects only hosts that route by `path_prefix`, a
+      setting added in Kamal 2.7.0.
+
+  ### Patches
+
+  Kamal **2.13.0**
+  ([basecamp/kamal #1960](https://github.com/basecamp/kamal/pull/1960))
+  boots kamal-proxy 0.10.5, which fixes both.
+
+  ### Upgrading
+
+  Upgrade to Kamal 2.13.0, then run `kamal proxy reboot`, which briefly
+  interrupts requests. Upgrading the gem alone doesn't replace a running
+  proxy. Check the running version with `kamal proxy details`.
+
+  If you set the proxy version yourself, raise it to `v0.10.5` before
+  rebooting, using the steps under Workarounds.
+
+  kamal-proxy 0.10.5 also changes some defaults, including client timeouts
+  and the accepted TLS versions. See
+  [basecamp/kamal #1960](https://github.com/basecamp/kamal/pull/1960) for details.
+
+  ### Workarounds
+
+  If you can't upgrade Kamal yet, set the proxy version yourself, then run
+  `kamal proxy reboot`:
+
+  - **Kamal 2.10 or later:** set `version: v0.10.5` under `proxy: run:` in
+    `config/deploy.yml`. If you configured the proxy with `kamal proxy
+    boot_config`, use the 2.6 to 2.9 command instead, since Kamal ignores that
+    configuration once `run:` is set.
+
+  - **Kamal 2.6 to 2.9:** run `kamal proxy boot_config set --image_version
+    v0.10.5`, passing any other boot options you already use, since `set`
+    replaces the stored configuration.
+
+  - **Kamal 2.0 to 2.5:** the proxy version is built into Kamal and can't be
+    changed, so you must upgrade.
+cvss_v3: 7.5
+unaffected_versions:
+  - "< 2.0.0.beta1"
+patched_versions:
+  - ">= 2.13.0"
+related:
+  ghsa:
+    - g8jf-9mcc-x4f2
+    - g5gj-723m-2f9x
+  url:
+    - https://rubygems.org/gems/kamal/versions/2.13.0
+    - https://github.com/basecamp/kamal/releases/tag/v2.13.0
+    - https://github.com/basecamp/kamal/pull/1960
+    - https://github.com/ruby/rubygems/pull/10235/changes
+    - https://github.com/basecamp/kamal/security/advisories/GHSA-4php-9m4f-pxp7
+notes: |
+  - No CVE from GHSA URL.
+  - cvss_v3 from GHSA URL.
