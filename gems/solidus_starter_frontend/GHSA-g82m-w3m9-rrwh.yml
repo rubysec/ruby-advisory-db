@@ -56,6 +56,32 @@ description: |
   was generated, so every existing store must patch its own controllers.
   The fix is in the Workarounds section below.
 
+  ## Workarounds
+
+  In your application, edit `app/controllers/orders_controller.rb`,
+  `app/controllers/carts_controller.rb`, and
+  `app/controllers/cart_line_items_controller.rb`:
+
+  1. Delete the `before_action :store_guest_token` line and the
+     `store_guest_token` method from all three controllers.
+  2. In `OrdersController#show`, authorize against the request token
+     instead of the cookie:
+
+  ```ruby
+  def show
+    @order = Spree::Order.find_by!(number: params[:id])
+    authorize! :show, @order, params[:token] || cookies.signed[:guest_token]
+  end
+  ```
+
+  No other `authorize!` calls need to change. If your store has customized
+  these controllers, the essential points are that `params[:token]` must
+  never be persisted to the `guest_token` cookie, and that tokenized order
+  links are authorized per-request from the parameter.
+
+  These changes apply to any Solidus version; you do not need to upgrade
+  first.
+
   ## Credits
 
   iammax0
