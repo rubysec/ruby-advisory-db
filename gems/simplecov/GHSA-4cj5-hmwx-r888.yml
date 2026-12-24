@@ -1,0 +1,51 @@
+---
+gem: simplecov
+ghsa: 4cj5-hmwx-r888
+url: https://github.com/simplecov-ruby/simplecov/security/advisories/GHSA-4cj5-hmwx-r888
+title: Workflow command injection through filenames in `--annotate github`
+  output
+date: 2026-12-22
+description: |
+  `simplecov uncovered --annotate github` and `simplecov patch --annotate
+  github` print one `::warning file=PATH,...::MESSAGE` workflow command per
+  missed range. The path was written without the escaping GitHub requires for
+  workflow command properties, so a newline in a filename ended the
+  `::warning` line and whatever followed it was read by the runner as a new
+  workflow command. Git allows newlines in filenames, so such a file can
+  arrive in a pull request. The Azure and TeamCity emitters already escaped
+  their values.
+
+  ### Impact
+
+  Someone who can add a file to a repository whose CI runs one of these
+  commands can inject workflow commands into the job log, such as forged
+  `::error` annotations or `::stop-commands`. Commands that change the
+  environment, like `set-env` and `add-path`, have been disabled by GitHub and
+  are not reachable this way.
+
+  ### Patches
+
+  The `file` property is now escaped as GitHub documents (`%`, CR, LF, `:` and
+  `,`), as the Azure and TeamCity emitters already did.
+
+  ### Workarounds
+
+  Use `--annotate rdjson` or `--annotate gitlab`, which write JSON, or don't
+  run the GitHub emitter on untrusted pull requests.
+
+  ### Credit
+
+  Reported by Yanxiang Ma (@Zykis1024).
+unaffected_versions:
+  - "< 1.2.0"
+patched_versions:
+  - ">= 1.3.3"
+related:
+  url:
+    - https://rubygems.org/gems/simplecov/versions/1.3.3
+    - https://github.com/simplecov-ruby/simplecov/blob/main/CHANGELOG.md#133---2026-12-22
+    - https://github.com/simplecov-ruby/simplecov/security/advisories/GHSA-4cj5-hmwx-r888
+notes: |
+  - No CVE from GHSA URL.
+  - "Low" severity from GHSA URL.
+  - Advisory mentioned in CHANGELOG URL.

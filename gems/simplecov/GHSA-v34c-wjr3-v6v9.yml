@@ -1,0 +1,50 @@
+---
+gem: simplecov
+ghsa: v34c-wjr3-v6v9
+url: https://github.com/simplecov-ruby/simplecov/security/advisories/GHSA-v34c-wjr3-v6v9
+title: Resultset filenames with `..` segments escape SimpleCov.root and
+  are read into the report
+date: 2026-12-22
+description: |
+  SimpleCov drops coverage entries outside the project by matching each
+  filename against a regex anchored to `SimpleCov.root`. The match was a plain
+  string prefix test on the unexpanded path, so an entry such as
+  `/path/to/project/lib/../../../../etc/passwd` passed it (and, because its
+  project-relative form does not start with a dot, so did the default filter
+  for hidden files). When a report was then built from that result, SimpleCov
+  opened the file and embedded its contents in the HTML and JSON output.
+
+  The filenames come from `.resultset.json` files, including the ones
+  `SimpleCov.collate` merges. Resultsets SimpleCov writes itself always carry
+  real absolute paths, so this needs an attacker who can supply or alter a
+  resultset (an untrusted CI artifact passed to `SimpleCov.collate`, for
+  example).
+
+  ### Impact
+
+  Any file readable by the process that builds the report can end up in the
+  published coverage report.
+
+  ### Patches
+
+  Filenames are expanded before they are compared with the root, so a path
+  that resolves outside it is dropped like any other file outside the project.
+
+  ### Workarounds
+
+  Only collate resultsets from sources you trust.
+
+  ### Credit
+
+  Reported by Yanxiang Ma (@Zykis1024).
+patched_versions:
+  - ">= 1.3.3"
+related:
+  url:
+    - https://rubygems.org/gems/simplecov/versions/1.3.3
+    - https://github.com/simplecov-ruby/simplecov/blob/main/CHANGELOG.md#133---2026-12-22
+    - https://github.com/simplecov-ruby/simplecov/security/advisories/GHSA-v34c-wjr3-v6v9
+notes: |
+  - No CVE from GHSA URL.
+  - "Low" severity from GHSA URL.
+  - Advisory mentioned in CHANGELOG URL.

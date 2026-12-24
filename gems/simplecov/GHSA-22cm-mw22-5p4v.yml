@@ -1,0 +1,55 @@
+---
+gem: simplecov
+ghsa: 22cm-mw22-5p4v
+url: https://github.com/simplecov-ruby/simplecov/security/advisories/GHSA-22cm-mw22-5p4v
+title: Stored XSS in the HTML report through per-file statistics in
+  coverage.json
+date: 2026-12-22
+description: |
+  The HTML report viewer builds its file list by interpolating each file's
+  statistics (`covered_lines`, `total_lines`, `covered_branches`,
+  `total_branches`, `covered_methods`, `total_methods` and the matching
+  percentages) and its branch hit counts straight into HTML attributes, which
+  are then parsed with `innerHTML`. When the report is built from an existing
+  `coverage.json`, through `simplecov serve` on a coverage directory without
+  an `index.html` or through
+  `SimpleCov::Formatter::HTMLFormatter#format_from_json`, those per-file
+  values were never checked to be numbers. A crafted `coverage.json` with a
+  string such as `8" onmouseover="alert(document.domain)` in one of them runs
+  script in the origin the report is viewed from.
+
+  Reports generated directly from a test run are not affected, because those
+  statistics come from SimpleCov itself.
+
+  ### Impact
+
+  Anyone who can supply the `coverage.json` a victim serves or renders (a
+  downloaded CI artifact, say) can run JavaScript in the report's origin.
+
+  ### Patches
+
+  The `coverage.json` validator now requires every per-file statistic to be a
+  number and every branch and method entry to have integer line numbers and an
+  integer (or `"ignored"`) hit count, so malformed input is refused before the
+  report is built.
+
+  ### Workarounds
+
+  Only serve or render `coverage.json` files you generated yourself.
+
+  ### Credit
+
+  Reported by Yanxiang Ma (@Zykis1024).
+unaffected_versions:
+  - "< 1.0.0"
+patched_versions:
+  - ">= 1.3.3"
+related:
+  url:
+    - https://rubygems.org/gems/simplecov/versions/1.3.3
+    - https://github.com/simplecov-ruby/simplecov/blob/main/CHANGELOG.md#133---2026-12-22
+    - https://github.com/simplecov-ruby/simplecov/security/advisories/GHSA-22cm-mw22-5p4v
+notes: |
+  - No CVE from GHSA URL.
+  - "Moderate" severity from GHSA URL.
+  - Advisory mentioned in CHANGELOG URL.
