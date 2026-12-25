@@ -1,10 +1,11 @@
 ---
 gem: activestorage
 framework: rails
+cve: 2026-126186
 ghsa: v924-7rp8-4mxh
 url: https://github.com/rails/rails/security/advisories/GHSA-v924-7rp8-4mxh
-title: "Possible arbitrary file read and remote code execution in Active
-  Storage video previews, analysis and image processing"
+title: Possible arbitrary file read and remote code execution in Active Storage video
+  previews, analysis and image processing
 date: 2026-11-04
 description: |
   ### Impact

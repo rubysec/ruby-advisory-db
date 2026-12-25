@@ -1,9 +1,10 @@
 ---
 gem: actionmailbox
 framework: rails
+cve: 2026-126068
 ghsa: 5957-c7qm-m469
 url: https://github.com/rails/rails/security/advisories/GHSA-5957-c7qm-m469
-title: "Possible signature replay in Action Mailbox Mailgun ingress"
+title: Possible signature replay in Action Mailbox Mailgun ingress
 date: 2026-11-04
 description: |
   ### Impact

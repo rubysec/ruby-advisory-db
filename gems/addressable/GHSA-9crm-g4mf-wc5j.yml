@@ -1,9 +1,9 @@
 ---
 gem: addressable
+cve: 2026-126348
 ghsa: 9crm-g4mf-wc5j
 url: https://github.com/sporkmonger/addressable/security/advisories/GHSA-9crm-g4mf-wc5j
-title: Addressable display_uri can show misleading hosts with
-  invalid Punycode A-labels
+title: Addressable display_uri can show misleading hosts with invalid Punycode A-labels
 date: 2026-10-30
 description: |
   Addressable::IDNA.to_unicode, in the pure-Ruby IDNA implementation,

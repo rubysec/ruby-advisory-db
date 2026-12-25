@@ -1,8 +1,9 @@
 ---
 gem: loofah
+cve: 2026-126206
 ghsa: jcff-cj73-4w4f
 url: https://github.com/flavorjones/loofah/security/advisories/GHSA-jcff-cj73-4w4f
-title: "Loofah allowed_uri? treats data:text&sol;html as safe text/plain"
+title: Loofah allowed_uri? treats data:text&sol;html as safe text/plain
 date: 2026-11-02
 description: |
   ## Summary
@@ -46,6 +47,7 @@ description: |
   ## Credit
 
   Responsibly reported by GitHub user @ngpestelos.
+cvss_v4: 5.3
 unaffected_versions:
   - "< 2.25.2"
 patched_versions:

@@ -1,5 +1,6 @@
 ---
 gem: sqlite3
+cve: 2026-128084
 ghsa: 4fqr-96q8-xrfx
 url: https://github.com/sparklemotion/sqlite3-ruby/security/advisories/GHSA-4fqr-96q8-xrfx
 title: Possible SQL query truncation when a string is 4 GiB or larger

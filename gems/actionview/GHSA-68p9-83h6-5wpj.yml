@@ -1,9 +1,10 @@
 ---
 gem: actionview
 framework: rails
+cve: 2026-126069
 ghsa: 68p9-83h6-5wpj
 url: https://github.com/rails/rails/security/advisories/GHSA-68p9-83h6-5wpj
-title: "Possible XSS vulnerability in Action View tag helpers"
+title: Possible XSS vulnerability in Action View tag helpers
 date: 2026-11-04
 description: |
   ### Impact

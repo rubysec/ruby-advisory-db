@@ -1,10 +1,10 @@
 ---
 gem: rails-html-sanitizer
 framework: rails
+cve: 2026-128069
 ghsa: h7wh-q2qr-458c
 url: https://github.com/rails/rails-html-sanitizer/security/advisories/GHSA-h7wh-q2qr-458c
-title: "Possible XSS via shared scrubber state in concurrent
-  rails-html-sanitizer calls"
+title: Possible XSS via shared scrubber state in concurrent rails-html-sanitizer calls
 date: 2026-11-02
 description: |
   ## Summary

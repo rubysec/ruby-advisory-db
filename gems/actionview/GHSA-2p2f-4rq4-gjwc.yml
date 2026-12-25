@@ -1,9 +1,10 @@
 ---
 gem: actionview
 framework: rails
+cve: 2026-126079
 ghsa: 2p2f-4rq4-gjwc
 url: https://github.com/rails/rails/security/advisories/GHSA-2p2f-4rq4-gjwc
-title: "Possible XSS vulnerability in Action View text helpers"
+title: Possible XSS vulnerability in Action View text helpers
 date: 2026-11-04
 description: |
   ### Impact

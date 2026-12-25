@@ -1,9 +1,10 @@
 ---
 gem: activesupport
 framework: rails
+cve: 2026-126075
 ghsa: 2w9f-fxwj-w2qf
 url: https://github.com/rails/rails/security/advisories/GHSA-2w9f-fxwj-w2qf
-title: "Possible XSS vulnerability in Active Support MessagePack serializer"
+title: Possible XSS vulnerability in Active Support MessagePack serializer
 date: 2026-11-04
 description: |
   ### Impact

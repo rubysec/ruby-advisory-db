@@ -1,9 +1,10 @@
 ---
 gem: nokogiri
+cve: 2026-126063
 ghsa: 4p39-36wj-23h4
 url: https://github.com/sparklemotion/nokogiri/security/advisories/GHSA-4p39-36wj-23h4
-title: "Possible Mutation XSS when serializing `noscript` content in
-  `Nokogiri::HTML5` documents"
+title: Possible Mutation XSS when serializing `noscript` content in `Nokogiri::HTML5`
+  documents
 date: 2026-11-02
 description: |
   ### Summary

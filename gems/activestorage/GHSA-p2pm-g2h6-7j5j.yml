@@ -1,9 +1,10 @@
 ---
 gem: activestorage
 framework: rails
+cve: 2026-126074
 ghsa: p2pm-g2h6-7j5j
 url: https://github.com/rails/rails/security/advisories/GHSA-p2pm-g2h6-7j5j
-title: "Possible DoS vulnerability in Active Storage filename handling"
+title: Possible DoS vulnerability in Active Storage filename handling
 date: 2026-11-04
 description: |
   ### Impact

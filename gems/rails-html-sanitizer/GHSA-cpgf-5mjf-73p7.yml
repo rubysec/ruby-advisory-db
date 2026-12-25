@@ -1,10 +1,11 @@
 ---
 gem: rails-html-sanitizer
 framework: rails
+cve: 2026-128068
 ghsa: cpgf-5mjf-73p7
 url: https://github.com/rails/rails-html-sanitizer/security/advisories/GHSA-cpgf-5mjf-73p7
-title: "Possible regular expression denial of service with certain
-  configurations of rails-html-sanitizer"
+title: Possible regular expression denial of service with certain configurations of
+  rails-html-sanitizer
 date: 2026-11-02
 description: |
   ## Summary

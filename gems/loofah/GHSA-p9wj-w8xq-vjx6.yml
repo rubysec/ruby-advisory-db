@@ -1,8 +1,9 @@
 ---
 gem: loofah
+cve: 2026-126209
 ghsa: p9wj-w8xq-vjx6
 url: https://github.com/flavorjones/loofah/security/advisories/GHSA-p9wj-w8xq-vjx6
-title: "Loofah allowed_uri? treats javascript&#x3a alert(1) as safe"
+title: Loofah allowed_uri? treats javascript&#x3a alert(1) as safe
 date: 2026-11-02
 description: |
   ## Summary
@@ -42,6 +43,7 @@ description: |
   ## Credit
 
   Responsibly reported by GitHub user @manus-pi.
+cvss_v4: 5.3
 unaffected_versions:
   - "< 2.25.0"
 patched_versions:

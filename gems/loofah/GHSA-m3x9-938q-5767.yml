@@ -1,8 +1,9 @@
 ---
 gem: loofah
+cve: 2026-126207
 ghsa: m3x9-938q-5767
 url: https://github.com/flavorjones/loofah/security/advisories/GHSA-m3x9-938q-5767
-title: "CSS url() sanitization bypass via escaped parentheses in Loofah"
+title: CSS url() sanitization bypass via escaped parentheses in Loofah
 date: 2026-11-02
 description: |
   ## Summary

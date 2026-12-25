@@ -1,9 +1,10 @@
 ---
 gem: actionpack
 framework: rails
+cve: 2026-126081
 ghsa: wm3x-v3qw-4jh3
 url: https://github.com/rails/rails/security/advisories/GHSA-wm3x-v3qw-4jh3
-title: "Possible Strong Parameters bypass in Parameters#each_key in Action Pack"
+title: Possible Strong Parameters bypass in Parameters#each_key in Action Pack
 date: 2026-11-04
 description: |
   ### Impact

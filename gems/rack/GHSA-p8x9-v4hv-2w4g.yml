@@ -1,9 +1,10 @@
 ---
 gem: rack
+cve: 2026-125108
 ghsa: p8x9-v4hv-2w4g
 url: https://github.com/rack/rack/security/advisories/GHSA-p8x9-v4hv-2w4g
-title: Multipart boundary guard skips a leading empty or quoted
-  `boundary` parameter, allowing parser differentials and WAF bypass
+title: Multipart boundary guard skips a leading empty or quoted `boundary` parameter,
+  allowing parser differentials and WAF bypass
 date: 2026-10-30
 description: |
   The guard added for CVE-2026-26961 (GHSA-vgpv-f759-9wx3), which

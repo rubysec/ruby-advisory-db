@@ -1,9 +1,10 @@
 ---
 gem: addressable
+cve: 2026-126349
 ghsa: 539f-xcgw-2gjg
 url: https://github.com/sporkmonger/addressable/security/advisories/GHSA-539f-xcgw-2gjg
-title: Addressable display_uri can show misleading hosts
-  containing bidi and invisible characters
+title: Addressable display_uri can show misleading hosts containing bidi and invisible
+  characters
 date: 2026-10-30
 description: |
   Addressable::IDNA.to_unicode decodes Punycode labels (labels beginning

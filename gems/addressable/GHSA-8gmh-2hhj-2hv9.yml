@@ -1,9 +1,10 @@
 ---
 gem: addressable
+cve: 2026-126354
 ghsa: 8gmh-2hhj-2hv9
 url: https://github.com/sporkmonger/addressable/security/advisories/GHSA-8gmh-2hhj-2hv9
-title: Addressable URI normalization resolves some dotted
-  path segments to the wrong path
+title: Addressable URI normalization resolves some dotted path segments to the wrong
+  path
 date: 2026-10-30
 description: |
   Addressable::URI.normalize_path resolves some paths containing ..
