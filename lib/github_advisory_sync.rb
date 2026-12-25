@@ -210,8 +210,12 @@ module GitHub
         # These packages appear to have been named differently in the past
         # This 'corrects' them so updates don't affect existing vulnerabilities
         package_name = NORMALISED_NAMES.fetch(name, name)
+        primary_filename = File.join("gems", package_name, "#{@advisory.primary_id}.yml")
+        return primary_filename if File.exist?(primary_filename)
+        return primary_filename unless @advisory.cve_id
 
-        File.join("gems", package_name, "#{@advisory.primary_id}.yml")
+        cve_filename = File.join("gems", package_name, "#{@advisory.cve_id}.yml")
+        File.exist?(cve_filename) ? cve_filename : primary_filename
       end
 
       def framework
@@ -337,16 +341,17 @@ module GitHub
 
     def ghsa_id
       id_obj = identifier_list.find { |id| id["type"] == "GHSA" }
+      return nil unless id_obj
+
       id_obj["value"]
     end
 
-    # advisories should be identified by CVE ID if there is one
-    # but for maintainer submitted advisories there may not be one,
-    # so a GitHub Security Advisory ID (ghsa_id) is used instead
+    # advisories should be identified by GHSA ID; fall back to the CVE ID
+    # for records without a GitHub Security Advisory ID
     def primary_id
-      return cve_id if cve_id
+      return ghsa_id if ghsa_id
 
-      ghsa_id
+      cve_id
     end
 
     # return a date as a string like 2019-03-21.

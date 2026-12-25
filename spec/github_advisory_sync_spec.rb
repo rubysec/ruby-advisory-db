@@ -1,5 +1,7 @@
 require "spec_helper"
 require "github_advisory_sync"
+require "tmpdir"
+require "fileutils"
 
 RSpec.describe GitHub::GitHubAdvisory do
   describe ".formatted_yaml" do
@@ -88,6 +90,67 @@ RSpec.describe GitHub::GitHubAdvisory do
         expect(yaml).to include(%(unaffected_versions:\n  - "< 2.3.0"\n))
         expect(YAML.safe_load(yaml)).to eq(data)
       end
+    end
+  end
+
+  describe "#primary_id" do
+    it "prefers the GHSA identifier over the CVE identifier" do
+      advisory = described_class.new(
+        "identifiers" => [
+          { "type" => "CVE", "value" => "CVE-2026-1234" },
+          { "type" => "GHSA", "value" => "GHSA-abcd-efgh-ijkl" }
+        ]
+      )
+
+      expect(advisory.primary_id).to eq("GHSA-abcd-efgh-ijkl")
+    end
+
+    it "falls back to the CVE identifier when there is no GHSA identifier" do
+      advisory = described_class.new(
+        "identifiers" => [
+          { "type" => "CVE", "value" => "CVE-2026-1234" }
+        ]
+      )
+
+      expect(advisory.primary_id).to eq("CVE-2026-1234")
+    end
+  end
+
+  describe "#filename" do
+    around do |example|
+      Dir.mktmpdir do |dir|
+        Dir.chdir(dir) { example.run }
+      end
+    end
+
+    let(:advisory) do
+      described_class.new(
+        "identifiers" => [
+          { "type" => "CVE", "value" => "CVE-2026-1234" },
+          { "type" => "GHSA", "value" => "GHSA-abcd-efgh-ijkl" }
+        ]
+      )
+    end
+
+    let(:package) { described_class::Package.new(advisory, "demo") }
+
+    it "uses the GHSA filename for a new advisory" do
+      expect(package.filename).to eq("gems/demo/GHSA-abcd-efgh-ijkl.yml")
+    end
+
+    it "keeps updating an existing CVE-named file" do
+      FileUtils.mkdir_p("gems/demo")
+      File.write("gems/demo/CVE-2026-1234.yml", "---\n")
+
+      expect(package.filename).to eq("gems/demo/CVE-2026-1234.yml")
+    end
+
+    it "prefers an existing GHSA-named file over a CVE-named file" do
+      FileUtils.mkdir_p("gems/demo")
+      File.write("gems/demo/CVE-2026-1234.yml", "---\n")
+      File.write("gems/demo/GHSA-abcd-efgh-ijkl.yml", "---\n")
+
+      expect(package.filename).to eq("gems/demo/GHSA-abcd-efgh-ijkl.yml")
     end
   end
 
