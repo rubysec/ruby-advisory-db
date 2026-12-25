@@ -18,11 +18,11 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 1
 #https://github.com/autolab/Autolab/security/advisories/GHSA-h8wq-ghfq-5hfx
 #https://github.com/autolab/Autolab/security/advisories/GHSA-rjg4-cf66-x6gr
 #https://github.com/autolab/Autolab/security/advisories/GHSA-x9hj-r9q4-832c
-rm -f gems/Autolab/CVE-2024-49376.yml
+rm -f gems/Autolab/CVE-2024-49376.yml gems/Autolab/GHSA-v46j-h43h-rwrm.yml
 
 # 1/29/2026, 5/25/2026: rails is not a Rubygem so remove it.
 #    Covered by gems/actionpack/CVE-2024-26143.yml file
-rm -f gems/rails/CVE-2024-26143.yml
+rm -f gems/rails/CVE-2024-26143.yml gems/rails/GHSA-9822-6m93-xqf4.yml
 
 # Extra GHSA advisory.
 # 3/31/2026, 5/25/2026: Using GHSA-46fp-8f5p-pf2m.yml so
@@ -68,7 +68,7 @@ rm -rf gems/commonmarker/GHSA-7vh7-fw88-wj87.yml
 # maintainer involvement, and WEBrick's documented scope has excluded
 # production use since 2020.
 # 7/10/2026: https://github.com/ruby/webrick/issues/198
-rm -f gems/webrick/CVE-2024-47220.yml # GHSA-6f62-3596-g6w7
+rm -f gems/webrick/CVE-2024-47220.yml gems/webrick/GHSA-6f62-3596-g6w7.yml
 rm -f gems/webrick/CVE-2026-38969.yml # GHSA-h4w6-wx8r-p68v
 
 # https://github.com/Shopify/ruby-lsp/security/advisories/GHSA-2x7g-8mp4-572w
@@ -153,8 +153,9 @@ rm -f gems/bootstrap/CVE-2024-6531.yml
 rm -f gems/alchemy_cms/CVE-2018-18307.yml
 
 # 7/29/2026: Last release of sqlite3-ruby was 1/16/2011.
-rm -f gems/sqlite3-ruby/CVE-2026-54619.yml \
-      gems/sqlite3-ruby/CVE-2026-54620.yml
+rm -f gems/sqlite3-ruby/CVE-2026-54619.yml gems/sqlite3-ruby/GHSA-28hh-pr2h-2w89.yml \
+      gems/sqlite3-ruby/CVE-2026-54620.yml gems/sqlite3-ruby/GHSA-j7fr-3v8c-3qc3.yml
+
 # 7/27/2026: GHSL/Not a gem
 # https://securitylab.github.com/advisories/GHSL-2024-001_GHSL-2024-003_rubygems_org
 # https://github.com/rubygems/rubygems.org/security/advisories/GHSA-4vc5-whwr-7hh2
@@ -301,7 +302,7 @@ rm -f gems/nokogiri/CVE-2026-79772.yml
 rm -f gems/crass/CVE-2026-61845.yml
 
 # 10/24/2026: "Disputed" @ https://nvd.nist.gov/vuln/detail/cve-2018-18260
-rm -f gems/camaleon_cms/CVE-2018-18260.yml
+rm -f gems/camaleon_cms/CVE-2018-18260.yml gems/camaleon_cms/GHSA-7f84-9cqf-g4j9.yml
 
 # 10/29/2026: Use GHSA prefix over CVE.
 rm -f gems/crass/CVE-2026-116695.yml

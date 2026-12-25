@@ -1,10 +1,11 @@
 ---
 gem: nokogiri
 platform: jruby
+cve: 2026-126062
 ghsa: v995-44v6-5fqm
 url: https://github.com/sparklemotion/nokogiri/security/advisories/GHSA-v995-44v6-5fqm
-title: "Possible SSRF on JRuby when resolving external DTDs or entities with
-  `NONET` set"
+title: Possible SSRF on JRuby when resolving external DTDs or entities with `NONET`
+  set
 date: 2026-11-02
 description: |
   ### Summary

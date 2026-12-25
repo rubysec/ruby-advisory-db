@@ -1,10 +1,10 @@
 ---
 gem: activestorage
 framework: rails
+cve: 2026-126188
 ghsa: 3f4q-8x5m-76v8
 url: https://github.com/rails/rails/security/advisories/GHSA-3f4q-8x5m-76v8
-title: "Possible local file disclosure in Active Storage video previews and
-  analysis"
+title: Possible local file disclosure in Active Storage video previews and analysis
 date: 2026-11-04
 description: |
   ### Impact

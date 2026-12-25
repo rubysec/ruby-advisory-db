@@ -1,10 +1,10 @@
 ---
 gem: actionpack
 framework: rails
+cve: 2026-126067
 ghsa: gmj8-hvj3-49mw
 url: https://github.com/rails/rails/security/advisories/GHSA-gmj8-hvj3-49mw
-title: "Missing SameSite attribute on session cookies from Action Pack session
-  stores"
+title: Missing SameSite attribute on session cookies from Action Pack session stores
 date: 2026-11-04
 description: |
   ### Impact

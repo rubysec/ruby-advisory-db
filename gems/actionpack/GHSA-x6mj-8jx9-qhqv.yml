@@ -1,10 +1,10 @@
 ---
 gem: actionpack
 framework: rails
+cve: 2026-126077
 ghsa: x6mj-8jx9-qhqv
 url: https://github.com/rails/rails/security/advisories/GHSA-x6mj-8jx9-qhqv
-title: "Possible sensitive session information leak in Active Storage proxy
-  mode"
+title: Possible sensitive session information leak in Active Storage proxy mode
 date: 2026-11-04
 description: |
   ### Impact

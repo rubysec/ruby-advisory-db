@@ -1,8 +1,9 @@
 ---
 gem: nokogiri
+cve: 2026-126064
 ghsa: 3w22-6jfg-527w
 url: https://github.com/sparklemotion/nokogiri/security/advisories/GHSA-3w22-6jfg-527w
-title: "Use-After-Free in Nokogiri when replacing an attribute value"
+title: Use-After-Free in Nokogiri when replacing an attribute value
 date: 2026-11-02
 description: |
   ### Summary
@@ -42,6 +43,7 @@ description: |
   ### Credit
 
   This issue was responsibly reported by zx (@manus-pi).
+cvss_v4: 2.0
 patched_versions:
   - ">= 1.19.5"
 related:

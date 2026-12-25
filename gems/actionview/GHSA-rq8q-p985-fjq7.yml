@@ -1,9 +1,10 @@
 ---
 gem: actionview
 framework: rails
+cve: 2026-126070
 ghsa: rq8q-p985-fjq7
 url: https://github.com/rails/rails/security/advisories/GHSA-rq8q-p985-fjq7
-title: "Possible XSS vulnerability in Action View strip_tags"
+title: Possible XSS vulnerability in Action View strip_tags
 date: 2026-11-04
 description: |
   ### Impact

@@ -1,9 +1,10 @@
 ---
 gem: actionpack
 framework: rails
+cve: 2026-126072
 ghsa: rwvh-fw6r-pwvp
 url: https://github.com/rails/rails/security/advisories/GHSA-rwvh-fw6r-pwvp
-title: "Possible DoS vulnerability in Action Controller Live streaming"
+title: Possible DoS vulnerability in Action Controller Live streaming
 date: 2026-11-04
 description: |
   ### Impact

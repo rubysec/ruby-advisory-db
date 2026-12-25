@@ -1,10 +1,10 @@
 ---
 gem: activestorage
 framework: rails
+cve: 2026-126084
 ghsa: 3w93-6hmw-whh4
 url: https://github.com/rails/rails/security/advisories/GHSA-3w93-6hmw-whh4
-title: "Unsigned Content-Type in Active Storage GCS direct uploads with
-  cache_control"
+title: Unsigned Content-Type in Active Storage GCS direct uploads with cache_control
 date: 2026-11-04
 description: |
   ### Impact

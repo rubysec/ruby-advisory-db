@@ -1,10 +1,11 @@
 ---
 gem: activestorage
 framework: rails
+cve: 2026-126071
 ghsa: 4v2w-w6g6-f8f8
 url: https://github.com/rails/rails/security/advisories/GHSA-4v2w-w6g6-f8f8
-title: "Possible DoS vulnerability in Active Storage proxy mode via storage
-  errors during streaming"
+title: Possible DoS vulnerability in Active Storage proxy mode via storage errors
+  during streaming
 date: 2026-11-04
 description: |
   ### Impact

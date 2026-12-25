@@ -1,9 +1,10 @@
 ---
 gem: actionpack
 framework: rails
+cve: 2026-126073
 ghsa: r9jg-fmfx-2gv6
 url: https://github.com/rails/rails/security/advisories/GHSA-r9jg-fmfx-2gv6
-title: "Possible cache poisoning in Action Pack content negotiation"
+title: Possible cache poisoning in Action Pack content negotiation
 date: 2026-11-04
 description: |
   ### Impact

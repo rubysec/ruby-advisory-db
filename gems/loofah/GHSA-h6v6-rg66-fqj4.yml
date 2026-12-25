@@ -1,9 +1,9 @@
 ---
 gem: loofah
+cve: 2026-126203
 ghsa: h6v6-rg66-fqj4
 url: https://github.com/flavorjones/loofah/security/advisories/GHSA-h6v6-rg66-fqj4
-title: "Mutation XSS in Loofah HTML5 scrubbers through unescaped attribute
-  values"
+title: Mutation XSS in Loofah HTML5 scrubbers through unescaped attribute values
 date: 2026-11-02
 description: |
   ## Summary

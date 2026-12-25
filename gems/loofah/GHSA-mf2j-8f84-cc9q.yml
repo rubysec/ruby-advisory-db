@@ -1,9 +1,9 @@
 ---
 gem: loofah
+cve: 2026-126205
 ghsa: mf2j-8f84-cc9q
 url: https://github.com/flavorjones/loofah/security/advisories/GHSA-mf2j-8f84-cc9q
-title: "Regular expression denial of service in Loofah's SVG local-reference
-  check"
+title: Regular expression denial of service in Loofah's SVG local-reference check
 date: 2026-11-02
 description: |
   ## Summary

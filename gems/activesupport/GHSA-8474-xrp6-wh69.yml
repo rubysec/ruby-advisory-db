@@ -1,9 +1,10 @@
 ---
 gem: activesupport
 framework: rails
+cve: 2026-126080
 ghsa: 8474-xrp6-wh69
 url: https://github.com/rails/rails/security/advisories/GHSA-8474-xrp6-wh69
-title: "Possible DoS vulnerability in Active Support safe_constantize"
+title: Possible DoS vulnerability in Active Support safe_constantize
 date: 2026-11-04
 description: |
   ### Impact
