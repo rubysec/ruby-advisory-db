@@ -6,16 +6,49 @@ Here are the different sources of information this repo usually uses and how to 
 
 ## GENERAL
 
+### CVE verification
+
 - Missing CVE number (also just "reserved" CVE with no details)
-  - Google CVE number, check cve.org and nvd.nist.gov web sites
+  - A CVE is optional. Check the advisory's identifiers, not only its URL;
+    GitHub can list a CVE for a GHSA whose URL contains only the GHSA ID.
+  - Simple workflow:
+    ```text
+    If the advisory has no CVE
+        Then omit `cve:` (note `No CVE in advisory` when useful).
+    Else
+        Then check NVD (https://nvd.nist.gov/vuln/detail/CVE-...), cve.org
+             (https://www.cve.org/CVERecord?id=CVE-...), or CVE Services
+             (https://cveawg.mitre.org/api/cve-id/CVE-...).
+        If the CVE is published or reserved
+            Then set `cve:`, add the evidence URL to `related.url`, and record
+                 findings in `notes`.
+        Else (unverified)
+            Then omit `cve:` on a GHSA-named record and record the candidate
+                 plus lookup results in `notes`.
+    ```
+  - A verified CVE-only advisory does not need a GHSA. A valid GHSA-only entry
+    may be added while CVE checks are pending.
+  - For an existing `CVE-*.yml` whose ID is unverified or rejected, keep the
+    file and `cve:` pending, or rename to a verified `GHSA-*.yml` and update
+    `url:` in the same change. Remove an advisory only when withdrawn with no
+    active GHSA (for example #777).
+  - Sync fills missing `cve:` without verifying it and preserves stale notes;
+    verify new/changed CVE fields and reconcile `notes:`/`related.url` before
+    opening a sync PR (for example `gems/actionmailbox/GHSA-5957-c7qm-m469.yml`
+    lists `CVE-2026-126068`, which is published).
+  - Renaming `CVE-*` to `GHSA-*`: update `url:`, add the old path to
+    [rad-ignores.sh](../lib/rad-ignores.sh) if superseded/duplicated, and
+    remove any `rm -f` for the new path so sync does not delete it.
 - Missing GHSA number
   - Google GHSA number, check [GHSA](https://github.com/advisories) web site.
 - Missing patch release
   - See [repo](https://github.com/rubysec/ruby-advisory-db) README on policy.
 - Have only project-specific data (announcement, blog, CHANGELOG, Release notes) about advisory
   - Google for more information. Try to contact developer privately.
-- To exclude a duplicate or disputed advisories, create a PR to add them
-  to [file](https://github.com/rubysec/ruby-advisory-db/lib/rad-ignores.sh).
+- To exclude duplicate, superseded, disputed, or withdrawn advisories, create a
+  PR to add them to
+  [file](../lib/rad-ignores.sh);
+  it deletes every listed path.
 - GHSA filenames are preferred when a GHSA is available. Keep the GHSA
   filename even when GitHub also supplies a CVE, and add any CVE-named sync
   duplicate to `lib/rad-ignores.sh`.

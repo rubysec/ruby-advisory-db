@@ -223,9 +223,7 @@ patched_versions:
   * Use `related.cve` and `related.ghsa` for additional identifiers that alias
     an existing record. Top-level `cve` and `ghsa` fields drive `bundler-audit`
     matching, so do not fold a distinct identifier into `related` only.
-* For post-2016 advisories, use only "published" or "reserved" CVEs which are found at one of these web sites:
-  * https://nvd.nist.gov/vuln/search
-  * https://www.cve.org/CVERecord
+* CVE verification: see [CVE verification](https://github.com/rubysec/ruby-advisory-db/blob/master/docs/external-data-improvements.md#cve-verification).
 * All text should be wrapped at 80 columns.
   * YAML must be indented by 2 spaces.
   * Ruby YAML does not like embedded ":" characters.
@@ -254,10 +252,14 @@ bundle exec rspec
         - Then it runs "yamllint" for all gems and rubies yml files.
       - More details follow this paragraph.
 
-   2. Run "rake" to run the lint checks.
+   2. Verify every new or changed `cve:` field (especially sync-filled ones)
+      with both CVE Services endpoints and reconcile `notes:` and `related.url`.
+      Sync fills missing IDs without verifying them and preserves stale notes.
 
-   3. If new or modified advisories, submit a PR to the repo.
-   4. CAVEAT: Between steps 2 and 5, you might need to manually edit the files.
+   3. Run "rake" to run the lint checks on the reconciled files.
+
+   4. If new or modified advisories, submit a PR to the repo.
+   5. CAVEAT: Between steps 1 and 4, you might need to manually edit the files.
 
 There is a script that will create initial YAML files for RubyGem advisories
 which are in the [GitHub Security Advisory API], but are not already in this
