@@ -1,0 +1,112 @@
+---
+gem: solidus_backend
+ghsa: q5w8-wf94-jc29
+url: https://github.com/solidusio/solidus/security/advisories/GHSA-q5w8-wf94-jc29
+title: Over permissive attributes in Solidus admin
+date: 2026-11-05
+description: |
+  ## Summary
+
+  `Spree::Admin::ResourceController` used `permit!` to allow all attributes when
+  creating and updating records. It was expected that controllers that inherited
+  from the resource controller would provide their own `permitted_resource_params`
+  method to override the default and scope the attributes down to what should be
+  allowed.
+
+  This fallback that was used by almost all admin controllers would allow an admin
+  user to set model attributes that are never exposed in the corresponding admin
+  form. (e.g.: `deleted_at`, `is_default`, timestamps, foreign_keys, etc.)
+
+  ## Details
+
+  `Spree::Admin::ResourceController` is the CRUD base class for the admin
+  controllers. Its `create` and `update` actions assign attributes from
+  `permitted_resource_params`:
+
+  ```ruby
+  def create
+    invoke_callbacks(:create, :before)
+    @object.attributes = permitted_resource_params
+    # ...
+  end
+
+  def update
+    invoke_callbacks(:update, :before)
+    if @object.update(permitted_resource_params)
+    # ...
+  end
+  ```
+
+  Before the patch, the default implementation of that method permitted
+  everything:
+
+  ```ruby
+  # Allow all attributes to be updatable.
+  def permitted_resource_params
+    params[object_name].present? ? params.require(object_name).permit! : ActionController::Parameters.new.permit!
+  end
+  ```
+
+  `ActionController::Parameters#permit!` whitelists all keys at any depth. Because
+  the overwhelming majority of admin controllers inherited this default without
+  overriding it, every attribute on most models along with any attributes of any
+  nested association became settable.
+
+  Affected controllers (all of which inherited the permissive default) include,
+  among others:
+
+  ```
+  adjustment_reasons      payment_methods           return_authorizations   stores
+  adjustments             prices                    return_items            tax_categories
+  images                  product_properties        return_reasons          tax_rates
+  option_types            products                  shipping_categories     taxonomies
+  promotion_categories    properties                shipping_methods        variants
+  promotion_code_batches  refund_reasons            stock_locations         zones
+  promotions              refunds / reimbursements  store_credit_reasons
+  ```
+
+  ## Impact
+
+  A backend user who is authorized to create or edit one kind of resource can
+  modify attributes outside the intended surface of that form. Concrete examples:
+
+  - **Authorization bypass of the destroy flow.** Many Solidus tables use
+    acts-as-paranoid soft deletion (`deleted_at`). Setting `deleted_at` through
+    `update` removes a record from the active set without ever invoking the
+    `destroy` action or its `can? :destroy` authorization check. On a
+    shared/global record such as the default tax category this is a data-integrity
+    and availability issue.
+  - **State tampering.** Flags such as `is_default`, `position`, or `created_at` /
+    `updated_at` can be set directly even though the UI does not offer them, or
+    offers them only under a more privileged workflow.
+  - **Nested-attribute injection.** Because `permit!` applies to arbitrary depth,
+    a request can smuggle `*_attributes` hashes to create or modify associated
+    records reachable from the model being edited.
+
+  The issue requires an authenticated backend session. It is most serious in
+  deployments that use Solidus roles/abilities to give users scoped access to
+  parts of the admin, where it lets a scoped user exceed the boundary their role
+  defines.
+
+  ## Upgrade notes / temporary workaround
+
+  The old permit-everything behavior is preserved behind an off-by-default flag
+  for sites that depend on it while they migrate custom controllers:
+
+  ```ruby
+  Spree::Backend::Config.permit_all_resource_params_fallback = true
+  ```
+
+  Enabling it re-introduces the vulnerability and emits a deprecation warning; it
+  exists only as a migration aid and will be removed in a future release. Custom
+  `ResourceController` subclasses in host apps and extensions must implement their
+  own `permitted_resource_params` with an explicit allow-list.
+
+  ## Credits
+
+  Originally disclosed by Sarthak Tandel (@sarthakhunterx on HackerOne).
+cvss_v3: 2.7
+patched_versions:
+  - ">= 4.6.5, < 4.7.0"
+  - ">= 4.7.3, < 4.8.0"
+  - ">= 4.8.1"

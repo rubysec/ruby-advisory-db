@@ -1,0 +1,61 @@
+---
+gem: pitchfork
+ghsa: pw9g-874p-x237
+url: https://github.com/Shopify/pitchfork/security/advisories/GHSA-pw9g-874p-x237
+title: pitchfork merges request trailer fields into Rack request headers
+date: 2026-11-18
+description: |
+  ### Summary
+
+  pitchfork parses chunked request trailers with the normal header parser.
+
+  The parser writes trailer fields into the Rack environment hash.
+
+  A client can add a late header or change an earlier header value.
+
+  ### Details
+
+  The parser uses `message_header` for normal headers and trailers.
+
+  The trailer grammar calls the same `write_value` and `write_cont_value` actions.
+
+  `write_value` stores values in `hp->env`.
+
+  `write_value` appends duplicate values to the existing String object.
+
+  The app receives `hp->env` before the app reads the request body.
+
+  A later body read can parse trailers and change that same hash.
+
+  A captured header String changes because the parser mutates it in place.
+
+  The parser does not require a `Trailer` request header.
+
+  The parser sets `HASTRAILER`, but no code tests that flag.
+
+  `end_chunked_body` enters trailer parsing and keeps `hp->cont` unchanged.
+
+  A leading-space line after the terminal chunk can append to the body buffer.
+
+  Affected code:
+
+  - `ext/pitchfork_http/pitchfork_http_common.rl:52-69`
+  - `ext/pitchfork_http/pitchfork_http.rl:189-223`
+  - `ext/pitchfork_http/pitchfork_http.rl:238-321`
+  - `ext/pitchfork_http/pitchfork_http.rl:399-404`
+  - `lib/pitchfork/http_parser.rb:61-100`
+  - `lib/pitchfork/stream_input.rb:112-123`
+
+  ### Impact
+
+  A remote client can change request metadata after middleware checked it.
+
+  This can affect authentication, authorization, routing, logging, and proxy trust
+  logic.
+
+  The issue needs a direct client or a proxy that forwards request trailers.
+
+  Many common proxy configurations drop request trailers.
+cvss_v3: 6.5
+patched_versions:
+  - ">= 0.18.3"

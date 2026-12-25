@@ -1,0 +1,67 @@
+---
+gem: phlex
+ghsa: 4859-2mvh-r787
+url: https://github.com/yippee-fun/phlex/security/advisories/GHSA-4859-2mvh-r787
+title: Phlex XSS protection bypass via `tag` rendering script and style elements
+date: 2026-11-23
+description: |
+  ### Impact
+
+  Phlex's `tag` method renders an element whose name is given at runtime, e.g.
+  `tag(name) { content }`. Passing a user-provided tag name to `tag` is meant to
+  be safe in Phlex, and GHSA-w67g-2h6v-vjgq covered an earlier bypass of the same
+  protection.
+
+  `tag` accepted any registered element, including `script` and `style`, whose
+  content the browser runs as code rather than displaying as text. Escaping
+  doesn't neutralise that content. `tag` also accepted `base`, which changes where
+  the page loads its other scripts and links from.
+
+  So an application that passes a user-provided tag name to `tag` was vulnerable
+  to cross-site scripting when the element's content or attributes were also
+  user-influenced. That includes user text as content, or a user-provided link.
+
+  Phlex 1.x is not affected, because it doesn't have `tag`.
+
+  ### Patches
+
+  `tag` now refuses `script`, `style` and `base` in HTML, and `script` and `style`
+  in SVG, by raising `Phlex::ArgumentError`. Code that renders these elements on
+  purpose should call the element methods directly, e.g. `script { … }`, which are
+  unchanged.
+
+  The patched version is:
+
+  - [2.4.2](https://rubygems.org/gems/phlex/versions/2.4.2)
+
+  We have also patched the [`main`](https://github.com/yippee-fun/phlex) branch on
+  GitHub.
+
+  Phlex 2.0 to 2.3 are no longer maintained and won't get a patch. Please upgrade
+  to 2.4.2.
+
+  ### Workarounds
+
+  If you can't upgrade straight away:
+
+  - Allow only the tag names you expect before passing a user-provided name to
+    `tag`.
+  - A content security policy that disallows inline scripts and restricts
+    `script-src` and `base-uri` stops injected script from running.
+
+  ### References
+
+  - GHSA-w67g-2h6v-vjgq: Phlex XSS protection bypass via attribute splatting,
+    dynamic tags, and href values
+cvss_v3: 7.1
+unaffected_versions:
+  - "< 2.0.0.beta1"
+patched_versions:
+  - ">= 2.4.2"
+related:
+  url:
+    - https://rubygems.org/gems/phlex/versions/2.0.0.beta1
+    - https://rubygems.org/gems/phlex/versions/2.0.0.rc2
+    - https://github.com/yippee-fun/phlex/blob/9f830f9656/lib/phlex/sgml.rb#L226
+notes: |
+  Introduced in 2.0.0.beta1.

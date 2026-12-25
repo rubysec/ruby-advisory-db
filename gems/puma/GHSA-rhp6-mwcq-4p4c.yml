@@ -1,0 +1,68 @@
+---
+gem: puma
+ghsa: rhp6-mwcq-4p4c
+url: https://github.com/puma/puma/security/advisories/GHSA-rhp6-mwcq-4p4c
+title: Error log includes unescaped request data, allowing clients to add log lines and terminal escape sequences
+date: 2026-11-25
+description: |
+  ### Impact
+
+  This only affects Puma applications running with Ruby 3.0, Ruby 3.1 and JRuby
+  9.4.
+
+  Anyone who can reach the app port can write their own text into Puma's error
+  log: terminal escape sequences on every Ruby version, and whole extra lines on
+  Ruby 3.0, Ruby 3.1 and JRuby 9.4. No authentication is needed.
+
+  An attacker can add entries that look like they came from Puma or from the
+  application, and can send escape sequences that change what a terminal shows
+  when someone reads the log. Real entries are not changed or removed.
+
+  <details>
+  <summary>Technical details</summary>
+
+  When a request cannot be parsed, Puma writes an `HTTP parse error` line to its
+  error log, which is stderr by default. The line includes part of the request:
+  the request target, the protocol version, or the header lines. Puma wrote those
+  bytes as it received them. It should escape control characters first.
+
+  </details>
+
+  #### What configurations are affected
+
+  Every configuration is affected, including the default one. Affected Ruby
+  versions are Ruby 3.0, Ruby 3.1 and JRuby 9.4.
+
+  ### Patches
+
+  Users should upgrade to versions 7.2.4, 8.0.5 or 8.1.3.
+
+  ### Workarounds
+
+  No known workarounds in Puma itself.
+
+  A reverse proxy that rejects malformed requests stops malformed requests before
+  they reach Puma. In our tests, nginx 1.30.6 and HAProxy 3.4.8 with default
+  settings answered malformed requests with a 400 and sent nothing to Puma.
+
+  ### Possible breakage
+
+  Control characters in the first line of an error log entry are now written as
+  `\xNN`. That line holds the error and the request line. Bytes in it that are not
+  valid UTF-8 are also written as `\xNN`, and valid UTF-8 text is not changed. On
+  Ruby 3.0, Ruby 3.1 and JRuby 9.4, an exception message with line breaks is now
+  logged on one line.
+
+  ### References
+
+  - [CWE-117: Improper Output Neutralization for
+    Logs](https://cwe.mitre.org/data/definitions/117.html)
+  - [CWE-150: Improper Neutralization of Escape, Meta, or Control
+    Sequences](https://cwe.mitre.org/data/definitions/150.html)
+  - `lib/puma/error_logger.rb` (`title`) and `lib/puma/client.rb`
+    (`parser_execute`)
+cvss_v4: 6.9
+patched_versions:
+  - ">= 7.2.4, < 8.0.0"
+  - ">= 8.0.5, < 8.1.0"
+  - ">= 8.1.3"

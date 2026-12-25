@@ -1,0 +1,21 @@
+---
+gem: pitchfork
+ghsa: gc8c-7rmr-hp64
+url: https://github.com/Shopify/pitchfork/security/advisories/GHSA-gc8c-7rmr-hp64
+title: pitchfork accepts underscore variants of HTTP body framing headers
+date: 2026-11-18
+description: |
+  Hi there, I stumbled upon the following report again unicorn:
+  https://yhbt.net/unicorn-public/CAB6pCSb=vE1My6pHcwO672JNeeDaOYNJ4ykkB_vq9LCqR7pYFw@mail.gmail.com/T/#u
+
+  If this is an issue, I believe it is applicable to pitchfork as well.
+
+  Apparently, this is not supposed to print just `Z` but it does. I know there is
+  hackerone but I asked the author and he is not interested because it's too much
+  effort so I'm certainly not going to attempt that.
+
+  Just consider this a gentle nudge that the unicorn mailing list entry exists and
+  is public.
+cvss_v3: 4.8
+patched_versions:
+  - ">= 0.18.3"

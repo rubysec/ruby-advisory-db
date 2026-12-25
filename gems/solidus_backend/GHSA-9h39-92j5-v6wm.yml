@@ -1,0 +1,73 @@
+---
+gem: solidus_backend
+ghsa: 9h39-92j5-v6wm
+url: https://github.com/solidusio/solidus/security/advisories/GHSA-9h39-92j5-v6wm
+title: Product API and admin product search mark role-dependent responses as publicly cacheable
+date: 2026-11-05
+description: |
+  ### Summary
+
+  The `GET /api/products` and `GET /api/products/:id` send `Cache-Control:
+  max-age=900, public` and `Surrogate-Control: max-age=900` regardless of
+  user/authorization. The body of these requests differ from user to user. Admins
+  have access to `cost_price` on variants and can see unpublished and discarded
+  products. A shared cache that honours `public` on authenticated requests stores
+  the first response and serves it to everyone at that URL for 15 minutes.
+  `Spree::Admin::SearchController#products` (solidus_backend) had the same headers
+  on admin-only JSON.
+
+  ### Details
+
+  `Spree::Api::ProductsController#index` and `#show` set the headers
+  unconditionally. This has been present since before Solidus forked from Spree.
+  `Spree::Api::ApiHelpers#variant_attributes` adds `cost_price` for the admin
+  role. `Spree::Api::BaseController#product_scope` returns `with_discarded` for
+  admins and `available` for everyone else. Non-admin abilities are
+  store-customizable, so even non-admin bodies can vary per user. RFC 9111 section
+  3.5 lets a shared cache store an `Authorization`-bearing response when `public`
+  is present. `Rack::Cache` does this. `show` also hardcoded `Surrogate-Key:
+  product_id=1` for every product, so a leaked response could not be purged by its
+  own id. The fix only emits public caching and surrogate headers when there is no
+  API user. Authenticated responses get Rails' default private headers.
+  `Surrogate-Key` now carries the real product id. The admin search action no
+  longer emits caching headers.
+
+  ### Impact
+
+  Unauthenticated users are able to see the `cost_price` of variants and view data
+  on unpublished products via the API. There is no customer PII, credentials, or
+  integrity impact.
+
+  ### Workaround
+
+  Configure your cache or CDN to never store responses to requests carrying
+  `Authorization`, or to strip `Cache-Control` and `Surrogate-Control` on
+  `/api/products*` and `/admin/search/products`.
+
+  Alternatively, you can put the following in an initializer:
+
+  ```ruby
+  Rails.application.config.to_prepare do
+    Spree::Api::ProductsController.after_action(only: [:index, :show]) do
+      next unless current_api_user
+
+      response.cache_control.replace(no_store: true)
+      headers.delete("Surrogate-Control")
+      headers.delete("Surrogate-Key")
+    end
+
+    Spree::Admin::SearchController.after_action(only: :products) do
+      response.cache_control.replace(no_store: true)
+      headers.delete("Surrogate-Control")
+    end
+  end
+  ```
+
+  ### Credit
+
+  d3vilx00r
+cvss_v3: 3.7
+patched_versions:
+  - ">= 4.6.5, < 4.7.0"
+  - ">= 4.7.3, < 4.8.0"
+  - ">= 4.8.1"

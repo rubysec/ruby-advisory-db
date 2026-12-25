@@ -1,0 +1,72 @@
+---
+gem: phlex
+ghsa: jjpx-qcfc-pqwp
+url: https://github.com/yippee-fun/phlex/security/advisories/GHSA-jjpx-qcfc-pqwp
+title: Phlex memory exhaustion via the attribute cache retaining large inputs that render to little
+date: 2026-11-23
+description: |
+  ### Impact
+
+  Phlex caches the serialised output of each set of attributes it renders, in a
+  process-wide cache with a byte budget (1 MiB, plus the size of each view file).
+  The budget counted only the cached *output*. The cache also kept the attributes
+  themselves as the key, including every nested Hash, Array and String, but they
+  weren't counted.
+
+  Some inputs render to almost nothing, because empty and missing values are
+  skipped. So a large input could produce a tiny output, and the cache would keep
+  the whole input alive while counting only a few bytes of it against the budget.
+  Entries are only evicted once the budget is full, which could take tens of
+  thousands of entries.
+
+  Applications that pass request-derived Hashes or Arrays into attributes, for
+  example by splatting user-provided attributes or rendering parsed JSON into
+  `data:` attributes, are affected. An unauthenticated attacker could grow the
+  server's memory far faster than the traffic they send, and the memory is held
+  for the life of the process. In our tests, 100 requests of about 300 KB each
+  grew a process from 22 MB to 520 MB, while the cache reported using 1.2 KB of
+  its budget.
+
+  Attributes with a fixed shape and user-controlled strings are not affected,
+  because a long string renders to equally long output, which is counted and
+  capped.
+
+  Phlex 1.x is not affected. Applications using phlex-native are not affected
+  either, because it turns the attribute cache off.
+
+  ### Patches
+
+  The attribute cache now counts each key against its budget along with the
+  output. It won't cache a set of attributes whose key and output together cost
+  more than a single cached value may, and it stops walking a key as soon as the
+  key exceeds that.
+
+  The patched version is:
+
+  - [2.4.2](https://rubygems.org/gems/phlex/versions/2.4.2)
+
+  We have also patched the [`main`](https://github.com/yippee-fun/phlex) branch on
+  GitHub.
+
+  Phlex 2.0 to 2.3 are no longer maintained and won't get a patch. Please upgrade
+  to 2.4.2.
+
+  ### Workarounds
+
+  If you can't upgrade straight away:
+
+  - Don't pass request-derived Hashes or Arrays into attributes. If you have to,
+    limit their size first.
+  - Limit request body sizes, and restart worker processes that grow too large.
+cvss_v3: 5.9
+unaffected_versions:
+  - "< 2.0.0.beta1"
+patched_versions:
+  - ">= 2.4.2"
+related:
+  url:
+    - https://rubygems.org/gems/phlex/versions/2.0.0.beta1
+    - https://rubygems.org/gems/phlex/versions/2.0.0.rc2
+    - https://github.com/yippee-fun/phlex/blob/9f830f9656/lib/phlex/elements.rb#L60
+notes: |
+  Introduced in 2.0.0.beta1.

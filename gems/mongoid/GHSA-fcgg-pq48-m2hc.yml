@@ -1,0 +1,50 @@
+---
+gem: mongoid
+cve: 2026-135135
+ghsa: fcgg-pq48-m2hc
+url: https://github.com/mongodb/mongoid/security/advisories/GHSA-fcgg-pq48-m2hc
+title: Mongoid stores encrypted embedded fields in plaintext when the association uses `store_as`
+date: 2026-11-25
+description: |
+  ### Summary
+
+  When an `embeds_one` association uses `store_as` and the embedded model has
+  `encrypt` fields, Mongoid's generated encryption schema is keyed by the
+  association name instead of the stored key. The encrypted fields on that
+  embedded document are then written to MongoDB in plaintext. Nothing is raised or
+  logged. Only applications using Mongoid's automatic client-side field level
+  encryption are affected.
+
+  ### Details
+
+  `Mongoid::Config::Encryption.properties_for_relations` walks `model.relations`,
+  which is keyed by the Ruby name of each association, and emits the nested schema
+  under that name
+  ([encryption.rb:184](https://github.com/mongodb/mongoid/blob/v9.1.2/lib/mongoid/config/encryption.rb#L184),
+  [encryption.rb:213](https://github.com/mongodb/mongoid/blob/v9.1.2/lib/mongoid/config/encryption.rb#L213)).
+  The embedded document is persisted under the `store_as` key. When the two
+  differ, libmongocrypt finds no schema for the stored path and writes the values
+  unencrypted. Field-level aliases (`field :x, as: :y`) are not affected. Reads
+  and deterministic queries through Mongoid keep working, because the alias is
+  rewritten for queries too, so the query literal is also sent in plaintext and
+  matches the plaintext at rest. Documents written before the fix keep their
+  plaintext values until they are rewritten.
+
+  ### Impact
+
+  Confidentiality: values the application marked as encrypted are stored in
+  plaintext, so anyone with read access to the database, its backups, or its logs
+  sees them. It applies only to applications that use automatic encryption with an
+  `embeds_one` association that sets `store_as` to a different name. There is no
+  effect on integrity or availability.
+cvss_v3: 6.5
+cvss_v4: 7.1
+unaffected_versions:
+  - "< 9.0.0"
+patched_versions:
+  - ">= 9.0.14, < 9.1.0"
+  - ">= 9.1.3"
+related:
+  url:
+    - https://www.cve.org/CVERecord?id=CVE-2026-135135
+    - https://github.com/mongodb/mongoid/releases/tag/v9.0.14

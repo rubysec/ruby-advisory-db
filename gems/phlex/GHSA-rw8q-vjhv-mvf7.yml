@@ -1,0 +1,66 @@
+---
+gem: phlex
+ghsa: rw8q-vjhv-mvf7
+url: https://github.com/yippee-fun/phlex/security/advisories/GHSA-rw8q-vjhv-mvf7
+title: Phlex 1.x XSS protection bypass via event handler attributes missing from its block list
+date: 2026-11-23
+description: |
+  ### Impact
+
+  Phlex refuses to render event handler attributes, such as `onclick`, unless
+  their value is marked safe. This makes it safe to splat user-provided attributes
+  into a tag, e.g. `div(**user_attributes)`.
+
+  Phlex 1.x decided what counts as an event handler by checking the attribute name
+  against a fixed list. Event handlers that browsers added after the list was
+  written, and some SVG ones, weren't on it, so they were rendered. Several of
+  them run without any user interaction.
+
+  Any Phlex 1.x application that lets users choose attribute names, by splatting
+  user-provided attributes into an element, was vulnerable to script running in
+  the page as it loads. That pattern is meant to be safe. GHSA-w67g-2h6v-vjgq
+  covered an earlier bypass of the same protection.
+
+  Phlex 2.x is not affected. It treats any attribute name that starts with `on`
+  and contains no `-` as an event handler.
+
+  ### Patches
+
+  Phlex 1.11.2 detects event handlers the way Phlex 2 does: any attribute name
+  that starts with `on` and contains no `-`, after normalisation, is refused, so
+  names don't need to be listed.
+
+  The patched version is:
+
+  - [1.11.2](https://rubygems.org/gems/phlex/versions/1.11.2)
+
+  Earlier 1.x minor versions won't get a patch. Please upgrade to 1.11.2, or to
+  Phlex 2.
+
+  ### Workarounds
+
+  If you can't upgrade straight away:
+
+  - A content security policy that disallows inline event handlers (no
+    `'unsafe-inline'` or `'unsafe-hashes'` in `script-src`) stops the handler from
+    running.
+  - Don't splat user-provided attributes into elements. If you have to, allow only
+    the attribute names you expect.
+
+  ### References
+
+  - GHSA-w67g-2h6v-vjgq: Phlex XSS protection bypass via attribute splatting,
+    dynamic tags, and href values
+  - GHSA-242p-4v39-2v8g / CVE-2024-28199: XSS possible with maliciously formed
+    HTML attribute names and values
+cvss_v3: 7.1
+unaffected_versions:
+  - ">= 2.0.0.beta1"
+patched_versions:
+  - ">= 1.11.2, < 2.0.0.beta1"
+related:
+  url:
+    - https://rubygems.org/gems/phlex/versions/2.0.0.beta1
+    - https://rubygems.org/gems/phlex/versions/2.0.0.rc2
+notes: |
+  Phlex 1.x only; 2.0.0.beta1 and later are unaffected.

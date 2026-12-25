@@ -1,0 +1,107 @@
+---
+gem: puma
+ghsa: w67v-xw8r-x55m
+url: https://github.com/puma/puma/security/advisories/GHSA-w67v-xw8r-x55m
+title: Request path parsing allows HTTP requests to bypass proxy URL rules
+date: 2026-11-25
+description: |
+  ### Impact
+
+  When Puma is behind a proxy, WAF or other firewall that allows or denies
+  requests by path, an unauthenticated client can get past those rules.
+
+  For a request target that is an absolute URI with the `ftp` scheme, Puma gives
+  the application a different path from the one in the request line. The proxy
+  sees one path and the app receives another, so a rule such as "only certain IPs
+  can reach /admin" or "requests under /internal are denied" does not stop the
+  request.
+
+  This does not involve the FTP protocol, and the application does not need to use
+  FTP in any way. The request is an ordinary HTTP request to an ordinary web
+  application. The client writes `ftp://` at the start of the URL in the request
+  line, and any HTTP client can do that.
+
+  <details>
+  <summary>Technical details</summary>
+
+  For an absolute-form request target, Puma parses the target with Ruby's
+  `URI.parse` and uses the result's `path` for `REQUEST_PATH` and `PATH_INFO`. For
+  the `ftp` scheme, `URI.parse` returns a `URI::FTP`. Its `path` method removes
+  the leading `/` and then changes a leading `%2F` to `/`. Puma should give the
+  app the path as it is written in the request target.
+
+  The proxy sees the path `/%2Fadmin`. The app sees `PATH_INFO` as `/admin`. The
+  scheme is matched in any letter case (`FTP://`). `ftp://example.com//admin`
+  gives `/admin` in the same way.
+
+  We reproduced this with HAProxy 3.4.8 and this rule:
+
+  ```
+  http-request deny deny_status 403 if { path_beg /admin }
+  ```
+
+  Adding HAProxy's `normalize-uri` rules (`path-merge-slashes`,
+  `path-strip-dotdot`, `percent-decode-unreserved`) did not stop the `%2F` form.
+
+  nginx 1.30.6 with `location /admin { return 403; }` and default settings
+  answered every form of the request that we tried with a 403. nginx rewrites an
+  absolute-form target to origin-form before it sends the request on, so Puma does
+  not receive the `ftp` URI.
+
+  </details>
+
+  #### What configurations are affected
+
+  The path rewrite is in every Puma configuration, including the default one, on
+  MRI and on JRuby.
+
+  It has a security effect only when both of these are true:
+
+  - A proxy in front of Puma forwards absolute-form request targets with the `ftp`
+    scheme. HAProxy does. nginx does not.
+  - That proxy, or a WAF, protects a path of the application with a rule on the
+    request path, such as the HAProxy `path_beg /admin` rule above. The rule does
+    not match the path as the client wrote it (`/%2Fadmin`), and the app receives
+    the path that the rule was meant to stop (`/admin`).
+
+  A Puma server with no path-based rules in front of it has nothing to get past:
+  the client can ask for `/admin` directly.
+
+  ### Patches
+
+  Users should upgrade to versions 7.2.4, 8.0.5 or 8.1.3.
+
+  ### Workarounds
+
+  Reject request targets with the `ftp` scheme at the proxy. For HAProxy:
+
+  ```
+  http-request deny deny_status 400 if { url -i -m beg ftp: }
+  ```
+
+  Put it before the path rules.
+
+  ### Possible breakage
+
+  For request targets with the `ftp` scheme, `PATH_INFO` and `REQUEST_PATH` now
+  hold the path as it is written in the target. `ftp://example.com/a` gives `/a`
+  where it gave `a`, `ftp://example.com/` gives `/` where it gave an empty string,
+  and a `;type=a` suffix is no longer removed.
+
+  Some targets with a scheme and no `//` got a 400 or a 500 and now reach the app.
+  `ftp:x` and `mailto:x` give an empty `PATH_INFO`, and `mailto:/a` gives `/a`.
+  `ftp:/a` gives `/a` where it gave `a`. nginx 1.30.6 and HAProxy 3.4.8 answered
+  every target of this form that we tried with a 400 and did not send it to Puma.
+
+  ### References
+
+  - [RFC 9112, section 3.2.2
+    (absolute-form)](https://www.rfc-editor.org/rfc/rfc9112#section-3.2.2)
+  - [`URI::FTP#path`](https://docs.ruby-lang.org/en/master/URI/FTP.html)
+  - [GHSA-rhww-p99c-hgj9](https://github.com/puma/puma/security/advisories/GHSA-rhww-p99c-hgj9)
+  - `lib/puma/client_env.rb` (`normalize_env`)
+cvss_v4: 6.3
+patched_versions:
+  - ">= 7.2.4, < 8.0.0"
+  - ">= 8.0.5, < 8.1.0"
+  - ">= 8.1.3"

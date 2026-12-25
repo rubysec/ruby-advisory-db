@@ -1,0 +1,159 @@
+---
+gem: doorkeeper
+ghsa: v7p7-787j-8hcm
+url: https://github.com/doorkeeper-gem/doorkeeper/security/advisories/GHSA-v7p7-787j-8hcm
+title: Stored XSS on the authorization server via script-scheme redirect URIs and `response_mode=form_post`
+date: 2026-11-23
+description: |
+  ## Summary
+
+  Doorkeeper accepts redirect URIs with script schemes (`javascript:`,
+  `vbscript:`, `data:`) when an OAuth application is registered, unless the host
+  application opts into the `forbid_redirect_uri` configuration option. Since
+  5.5.0, an authorization request with `response_mode=form_post` is answered with
+  an auto-submitting HTML form whose `action` is the registered redirect URI. A
+  `javascript:` URI in that position is evaluated by the browser in the
+  authorization server's own origin, with the resource owner's authenticated
+  session. Deployments that let untrusted parties register OAuth applications and
+  do not configure `forbid_redirect_uri` are exposed to a stored cross-site
+  scripting (XSS) vulnerability on the authorization server.
+
+  ## Description
+
+  ### Code path
+
+  **Registration.** `Doorkeeper::RedirectUriValidator`
+  (`lib/doorkeeper/orm/active_record/redirect_uri_validator.rb`) runs these checks
+  on each registered redirect URI:
+
+  * `forbidden_uri?` — delegates to `Doorkeeper.config.forbid_redirect_uri`, whose
+    default is `->(_uri) { false }` (documented as "Doesn't forbid any URI by
+    default").
+  * `fragment_present` — rejects a URI with a fragment.
+  * `unspecified_scheme?` — rejects opaque URIs and the `localhost` pseudo-scheme.
+  * `relative_uri?` — rejects a URI with neither scheme nor host.
+  * `invalid_ssl_uri?` — only considers `scheme == "http"`.
+  * `unspecified_host?` — only considers `URI::HTTP` instances.
+
+  A `javascript:` URI written in hierarchical form (with a `//host` part) parses
+  as a `URI::Generic` with a scheme and a host and no opaque part, so none of
+  these checks fire and the record is saved. The generated initializer documents
+  `forbid_redirect_uri` with exactly this scheme as the motivating example, but
+  leaves the option commented out.
+
+  **Authorization time.** `Doorkeeper::OAuth::Helpers::URIChecker.valid?`
+  (`lib/doorkeeper/oauth/helpers/uri_checker.rb`) only rejects a blank scheme, the
+  `localhost` scheme, a fragment, and an opaque URI; the host check (`iff_host?`)
+  applies to `http`/`https` only. `PreAuthorization#authorizable?` therefore
+  accepts the request, because the submitted `redirect_uri` is string-equal to the
+  registered one (RFC 6749 Section 3.1.2.3).
+
+  **Delivery.** `Doorkeeper::AuthorizationsController#redirect_or_render` renders
+  `app/views/doorkeeper/authorizations/form_post.html.erb` whenever the request
+  carried `response_mode=form_post` (added in 5.5.0, PR #1438). The view builds
+  `form_tag @pre_auth.redirect_uri, method: :post` with the response parameters as
+  hidden fields and submits it from an inline `window.onload` handler. The page is
+  served in the provider's layout, on the provider's origin.
+
+  Submitting a form whose `action` is a `javascript:` URL does not navigate the
+  user agent anywhere: the URL is evaluated in the document that owns the form.
+  Here that document belongs to the authorization server, so the code runs with
+  the resource owner's cookies, the page's CSRF token, and same-origin access to
+  the host application.
+
+  ### Reachability
+
+  Observed on an unmodified checkout with an application whose registered redirect
+  URI uses the `javascript:` scheme:
+
+  | Request | Result |
+  |---|---|
+  | Creating a `Doorkeeper::Application` with such a redirect URI (default configuration) | Record is valid and saved |
+  | `GET /oauth/authorize?...&response_mode=form_post` | `200`, the normal consent screen is shown |
+  | `POST /oauth/authorize` after the resource owner approves | `200` with the auto-submitting form, `action` set to the registered URI |
+  | `GET /oauth/authorize` when `skip_authorization` returns `true` for the client | Same auto-submitting form, no approval step |
+  | `GET /oauth/authorize` with a rejected `scope` and `handle_auth_errors :redirect` | Same auto-submitting form carrying `error=invalid_scope`, no approval step |
+
+  The default `302` delivery (`response_mode` omitted) is not affected in
+  practice: browsers do not follow an HTTP redirect to a `javascript:` URL.
+
+  Under the default configuration the resource owner sees and has to approve a
+  consent screen for the registering party's application before the form is
+  rendered. With `skip_authorization` granting the client, or with
+  `handle_auth_errors :redirect` (both non-default), no interaction beyond opening
+  the authorization URL is required.
+
+  ## Impact
+
+  Affected deployments are those where all of the following hold:
+
+  * untrusted parties can register OAuth applications — a self-service developer
+    portal, a custom registration flow, or a dynamic client registration extension
+    that creates `Doorkeeper::Application` records;
+  * `forbid_redirect_uri` is left at its default or does not reject script
+    schemes;
+  * no Content-Security-Policy on the authorization server blocks `javascript:`
+    navigations (Rails ships with CSP disabled by default).
+
+  Doorkeeper's bundled application management UI is protected by
+  `admin_authenticator`, which returns `403` unless configured, so a deployment
+  that only lets administrators register applications is not exposed by this path.
+
+  On an affected deployment, script chosen by whoever registered the application
+  runs on the authorization server's origin in the resource owner's authenticated
+  session. From there it can read the page and its CSRF token, issue same-origin
+  requests as the resource owner — including approving further authorizations or
+  reading data from the host application — and generally take over the session for
+  the duration of the page. Because the authorization server is often the host
+  application itself, the blast radius is that application, not only the OAuth
+  endpoints.
+
+  ## Remediation
+
+  Fixed in **5.9.9** and **6.0.0.rc3**. Upgrade to the fixed release for
+  your branch.
+
+  **Fix:** reject script-scheme redirect URIs (`javascript`, `vbscript`,
+  `data`) unconditionally, both at registration (`RedirectUriValidator`) and at
+  authorization time (`URIChecker.valid?`), so that previously stored records are
+  also refused and the consent screen is not shown for them. These schemes have no
+  legitimate use as an OAuth redirection endpoint, so no configuration escape
+  hatch is planned.
+
+  **Workarounds available today, without upgrading:**
+
+  * Configure `forbid_redirect_uri` in the Doorkeeper initializer to reject script
+    schemes, for example:
+
+    ```ruby
+    forbid_redirect_uri { |uri| %w[data vbscript javascript].include?(uri.scheme.to_s.downcase) }
+    ```
+
+    This only affects new and updated records; audit existing
+    `oauth_applications.redirect_uri` values for these schemes and remove or fix
+    them.
+  * Serve the authorization server with a Content-Security-Policy whose
+    `form-action` directive restricts form targets to `https:` (and `'self'`),
+    which prevents the browser from submitting the form to a `javascript:` target.
+    Note that the `form_post` view's inline auto-submit script carries no CSP
+    nonce, so a strict `script-src` requires separate handling.
+  * Do not expose application registration to untrusted users unless one of the
+    above is in place.
+
+  ## References
+
+  * RFC 6749 Section 3.1.2 (Redirection Endpoint) and Section 3.1.2.2
+    (Registration Requirements)
+  * RFC 9700 Section 4.1 (Insufficient Redirect URI Validation)
+  * OAuth 2.0 Form Post Response Mode, Section 2 (the form's `action` is the
+    client's redirect URI)
+  * CWE-79: Improper Neutralization of Input During Web Page Generation
+  * Commit `b044b333` / PR #1438 — `response_mode=form_post` support (v5.5.0)
+  * Commit `3756ec22` / PR #1036 — introduction of the opt-in
+    `forbid_redirect_uri` option (v4.3.0)
+cvss_v3: 5.4
+unaffected_versions:
+  - "< 5.5.0"
+patched_versions:
+  - ">= 5.9.9, < 6.0.0.beta1"
+  - ">= 6.0.0.rc3"

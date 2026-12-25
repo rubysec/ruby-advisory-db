@@ -1,0 +1,79 @@
+---
+gem: openc3
+cve: 2026-92168
+ghsa: jmg5-qfmh-4jh3
+url: https://github.com/OpenC3/cosmos/security/advisories/GHSA-jmg5-qfmh-4jh3
+title: "Missing authorization in update_news: a `rescue Exception` swallows the AuthError, allowing unauthenticated writes to the news feed."
+date: 2026-09-21
+description: |
+  ### Summary
+
+  `OpenC3::Api#update_news` declares `authorize(permission: 'admin', ...)`, but a
+  method-level `rescue Exception => e` catches the `OpenC3::AuthError` that
+  `authorize` raises. The authorization check therefore has no effect: an
+  **unauthenticated** remote user can invoke the method over JSON-RPC, receive
+  `HTTP 200 {"result":"OK"}`, and cause a write to the `openc3_news` Redis key.
+  The result is persistent, anonymous defacement of the news feed shown to every
+  operator in the COSMOS UI.
+
+  ### Details
+
+  `openc3/lib/openc3/api/settings_api.rb` (lines 83-104 in v7.3.0):
+
+  ```ruby
+  def update_news(manual: false, scope: $openc3_scope, token: $openc3_token)
+    authorize(permission: 'admin', manual: manual, scope: scope, token: token)  # raises AuthError
+    conn = Faraday.new(
+      url: 'https://news.openc3.com',
+      params: {version: VERSION, enterprise: ENTERPRISE},
+    )
+    response = conn.get('/news')
+    if response.success?
+      NewsModel.set(response.body)
+    else
+      NewsModel.news_error("Error contacting OpenC3 news feed (status: #{response.status})")
+    end
+    # ...
+  rescue Exception => e                                                          # <-- catches it here
+    NewsModel.news_error("Error contacting OpenC3 news feed. #{e.message})")     # <-- writes anyway
+  end
+  ```
+
+  `OpenC3::AuthError < StandardError < Exception`, so the exception raised by
+  `authorize` never propagates to `OpenC3::JsonDRb#process_request`, which is the
+  code responsible for turning it into a `401`. Instead the rescue handler runs to
+  completion: `NewsModel.news_error` calls `Store.set('openc3_news', ...)`, and
+  the method returns the Redis reply `"OK"` as a successful JSON-RPC result.
+
+  `update_news` is listed in the JSON-RPC `WHITELIST` in the same file, so it is
+  reachable from `POST /openc3-api/api` on the externally exposed Traefik
+  entrypoint.
+
+  ### Impact
+
+  **Missing authorization (CWE-862)** caused by **catching an overly broad
+  exception type (CWE-396)**. Any unauthenticated party with network access to the
+  COSMOS web entrypoint is affected; no user interaction is required.
+
+  - An unauthenticated remote attacker can persistently overwrite the news feed
+    rendered in the COSMOS UI for all operators, and can keep it overwritten
+    indefinitely by repeating the request.
+  - The injected text (`News Error` / "Error contacting OpenC3 news feed") is
+    indistinguishable from a genuine network failure, so operators have no reason
+    to suspect tampering.
+  - Unauthenticated write access to a product-owned Redis key.
+
+  ### Suggested fix
+
+  Move `authorize` outside the rescued region, or re-raise authorization errors:
+cvss_v3: 5.3
+unaffected_versions:
+  - "< 6.2.0"
+patched_versions:
+  - ">= 7.4.0"
+
+related:
+  url:
+    - https://www.cve.org/CVERecord/SearchResults?query=CVE-2026-92168
+notes: |
+  CVE-2026-92168 from GHSA URL; reserved but not published.

@@ -1,0 +1,85 @@
+---
+gem: puma
+ghsa: 7q89-p6pc-544r
+url: https://github.com/puma/puma/security/advisories/GHSA-7q89-p6pc-544r
+title: Control server returns stack traces to clients without the control token
+date: 2026-11-25
+description: |
+  ### Impact
+
+  Anyone who can reach Puma's control server can make it return a Ruby stack
+  trace, without the control token. The returned trace shows the absolute path of
+  the Puma install, the Puma version, and Puma's internal file names and line
+  numbers. Some traces also show the path and version of the Ruby install.
+
+  <details>
+  <summary>Technical details</summary>
+
+  Since 2013, Puma's app server has not sent stack traces to clients in production
+  ([#256](https://github.com/puma/puma/issues/256)). Today it sends them only in
+  the `development` and `test` environments. That change was applied to the app
+  server only. Puma starts the control server without telling it the environment,
+  so the control server puts the error message and backtrace in its error
+  responses in every environment.
+
+  A request that fails with a parsing error gets such a response before it reaches
+  the control app. The control app is what checks the token, so the token is not
+  checked for these requests. These responses come from errors in request parsing,
+  before the control app runs. The ones we produced did not contain the control
+  token, environment variables or application data.
+
+  </details>
+
+  #### What configurations are affected
+
+  Deployments that start the control server on a `tcp://` or `ssl://` address that
+  untrusted clients can reach, with `--control-url` or `activate_control_app`:
+
+  ```ruby
+  activate_control_app "tcp://0.0.0.0:9293", auth_token: "..."
+  ```
+
+  Every environment is affected, including `production`. MRI and JRuby are both
+  affected. The control server is an optional feature that has been in Puma since
+  1.0.0 ([c5aad50e](https://github.com/puma/puma/commit/c5aad50e)).
+
+  A control server on a Unix socket can be reached only by local users who have
+  access to the socket, so would be unaffected under our security model (where
+  local users are trusted).
+
+  ### Patches
+
+  Users should upgrade to versions 7.2.4, 8.0.5 or 8.1.3.
+
+  ### Workarounds
+
+  Put the control server on a Unix socket:
+
+  ```ruby
+  activate_control_app "unix:///var/run/pumactl.sock"
+  ```
+
+  Or make sure that only trusted hosts can reach the control server's port, with a
+  firewall or by binding it to a private address.
+
+  ### References
+
+  - [#256](https://github.com/puma/puma/issues/256)
+  - [Control/Status Server
+    docs](https://github.com/puma/puma/blob/main/docs/control_server.md)
+  - `lib/puma/runner.rb` (`start_control`) and `lib/puma/server.rb`
+    (`lowlevel_error`)
+  - [CWE-209: Generation of Error Message Containing Sensitive
+    Information](https://cwe.mitre.org/data/definitions/209.html)
+cvss_v4: 6.9
+unaffected_versions:
+  - "< 0.9.0"
+patched_versions:
+  - ">= 7.2.4, < 8.0.0"
+  - ">= 8.0.5, < 8.1.0"
+  - ">= 8.1.3"
+related:
+  url:
+    - https://rubygems.org/gems/puma/versions/0.9.0
+notes: |
+  Control server first shipped in 0.9.0.

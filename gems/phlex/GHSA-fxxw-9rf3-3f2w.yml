@@ -1,0 +1,58 @@
+---
+gem: phlex
+ghsa: fxxw-9rf3-3f2w
+url: https://github.com/yippee-fun/phlex/security/advisories/GHSA-fxxw-9rf3-3f2w
+title: Phlex XSS protection bypass via `javascript:` URLs in the `data` attribute of `object`
+date: 2026-11-23
+description: |
+  ### Impact
+
+  Phlex removes `javascript:` URLs from attributes that hold a URL, such as `href`
+  and `src`, so that a user-provided link can be passed to them safely. The `data`
+  attribute of the `object` element also holds a URL, but it wasn't checked,
+  because Phlex also uses `data:` for nested `data-*` attributes.
+
+  An application that passes a user-controlled URL to `object(data:)`, for example
+  to embed a user-provided document or media file, was vulnerable. In Firefox, the
+  script runs in the page's origin as soon as the page loads, with no interaction.
+  Chromium-based browsers and Safari don't run script from this attribute, so
+  their users weren't affected.
+
+  Passing user-provided URLs to `iframe(src:)` and `embed(src:)` is not affected,
+  because `src` is already checked.
+
+  ### Patches
+
+  `data` is now checked as a URL whenever its value isn't a Hash. A Hash still
+  expands into `data-*` attributes, as before.
+
+  The patched versions are:
+
+  - [2.4.2](https://rubygems.org/gems/phlex/versions/2.4.2)
+  - [1.11.2](https://rubygems.org/gems/phlex/versions/1.11.2)
+
+  We have also patched the [`main`](https://github.com/yippee-fun/phlex) branch on
+  GitHub.
+
+  Phlex 2.0 to 2.3, and 1.x minor versions before 1.11, are no longer maintained
+  and won't get a patch. Please upgrade to 2.4.2 or 1.11.2.
+
+  ### Workarounds
+
+  If you can't upgrade straight away:
+
+  - Check URLs before passing them to `object(data:)`: parse them, and allow only
+    the schemes you expect, such as `https`.
+  - A content security policy that disallows inline script (no `'unsafe-inline'`
+    in `script-src`) stops the script from running.
+cvss_v3: 5.9
+patched_versions:
+  - ">= 1.11.2, < 2.0.0.beta1"
+  - ">= 2.4.2"
+related:
+  url:
+    - https://rubygems.org/gems/phlex/versions/2.0.0.beta1
+    - https://rubygems.org/gems/phlex/versions/2.0.0.rc2
+    - https://github.com/yippee-fun/phlex/blob/9f830f9656/lib/phlex/sgml.rb#L419
+notes: |
+  Affects 1.x and 2.x from 2.0.0.beta1.

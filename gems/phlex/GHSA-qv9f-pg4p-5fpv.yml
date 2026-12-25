@@ -1,0 +1,62 @@
+---
+gem: phlex
+ghsa: qv9f-pg4p-5fpv
+url: https://github.com/yippee-fun/phlex/security/advisories/GHSA-qv9f-pg4p-5fpv
+title: Phlex 1.x XSS protection bypass via URL attribute values that aren't Strings
+date: 2026-11-23
+description: |
+  ### Impact
+
+  Phlex refuses to render `javascript:` URLs in attributes that hold a URL, such
+  as `href`, `src` and `action`. This makes it safe to pass a user-provided link
+  to these attributes, e.g. `a(href: user.website)`.
+
+  Phlex 1.x only applied this check when the value was a String or a Symbol.
+  Values of other types, such as `URI` objects, other URL objects, or Arrays and
+  Sets, were rendered without it.
+
+  Any Phlex 1.x application that passes a user-controlled URL to one of these
+  attributes as a URL object rather than a String was vulnerable, for example
+  after parsing it with `URI.parse`. An attacker who controls the URL could run
+  script in the page when another user follows the link. Passing user-provided
+  links to `href` is meant to be safe in Phlex. GHSA-w67g-2h6v-vjgq covered an
+  earlier bypass of the same protection.
+
+  Phlex 2.x is not affected.
+
+  ### Patches
+
+  Phlex 1.11.2 checks the text a URL attribute's value will be rendered as,
+  whatever the value's type.
+
+  The patched version is:
+
+  - [1.11.2](https://rubygems.org/gems/phlex/versions/1.11.2)
+
+  Earlier 1.x minor versions won't get a patch. Please upgrade to 1.11.2, or to
+  Phlex 2.
+
+  ### Workarounds
+
+  If you can't upgrade straight away:
+
+  - Convert URL objects to Strings before passing them to URL attributes, e.g.
+    `a(href: uri.to_s)`. String values are checked.
+  - A content security policy that disallows `javascript:` URLs and inline script
+    (no `'unsafe-inline'` in `script-src`) stops the script from running.
+
+  ### References
+
+  - GHSA-w67g-2h6v-vjgq: Phlex XSS protection bypass via attribute splatting,
+    dynamic tags, and href values
+cvss_v3: 7.1
+unaffected_versions:
+  - ">= 2.0.0.beta1"
+patched_versions:
+  - ">= 1.11.2, < 2.0.0.beta1"
+related:
+  url:
+    - https://rubygems.org/gems/phlex/versions/2.0.0.beta1
+    - https://rubygems.org/gems/phlex/versions/2.0.0.rc2
+notes: |
+  Phlex 1.x only; 2.0.0.beta1 and later are unaffected.

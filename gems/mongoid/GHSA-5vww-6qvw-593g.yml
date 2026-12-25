@@ -1,0 +1,48 @@
+---
+gem: mongoid
+cve: 2026-135140
+ghsa: 5vww-6qvw-593g
+url: https://github.com/mongodb/mongoid/security/advisories/GHSA-5vww-6qvw-593g
+title: Mongoid stores an encrypted field in plaintext when it is used as a `belongs_to` foreign key
+date: 2026-11-25
+description: |
+  ### Summary
+
+  If a field declared with the `encrypt` option is later used as the foreign key
+  of a `belongs_to` or `has_and_belongs_to_many` association, Mongoid re-declares
+  the field without the encryption option. The generated encryption schema leaves
+  it out, and the value is stored in plaintext. Nothing is raised or logged. Only
+  applications using Mongoid's automatic client-side field level encryption are
+  affected.
+
+  ### Details
+
+  The association re-declares its foreign key field with `overwrite: true` and no
+  encryption options
+  ([belongs_to.rb:235](https://github.com/mongodb/mongoid/blob/v9.1.2/lib/mongoid/association/referenced/belongs_to.rb#L235),
+  [has_and_belongs_to_many.rb:240](https://github.com/mongodb/mongoid/blob/v9.1.2/lib/mongoid/association/referenced/has_and_belongs_to_many.rb#L240)).
+  The field becomes a plain `ForeignKey`, and the schema generator no longer sees
+  an encrypted field. Documents written before the fix keep plaintext foreign
+  keys, and encrypted queries will not match them until they are rewritten. The
+  fix keeps encryption on `belongs_to` foreign keys and raises when the model is
+  defined if a HABTM foreign key is encrypted, since an encrypted array of ids is
+  not supported.
+
+  ### Impact
+
+  Confidentiality: values the application marked as encrypted are stored in
+  plaintext, visible to anyone with read access to the database or its backups. It
+  applies only to applications using automatic encryption with an encrypted field
+  that is also an association foreign key. There is no effect on integrity or
+  availability.
+cvss_v3: 4.3
+cvss_v4: 5.3
+unaffected_versions:
+  - "< 9.0.0"
+patched_versions:
+  - ">= 9.0.14, < 9.1.0"
+  - ">= 9.1.3"
+related:
+  url:
+    - https://www.cve.org/CVERecord?id=CVE-2026-135140
+    - https://github.com/mongodb/mongoid/releases/tag/v9.0.14

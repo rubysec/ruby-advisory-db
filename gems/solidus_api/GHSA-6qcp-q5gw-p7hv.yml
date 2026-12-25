@@ -1,0 +1,74 @@
+---
+gem: solidus_api
+ghsa: 6qcp-q5gw-p7hv
+url: https://github.com/solidusio/solidus/security/advisories/GHSA-6qcp-q5gw-p7hv
+title: Admin-only attributes served to non-admin API clients from shared fragment cache
+date: 2026-11-05
+description: |
+  ### Summary
+
+  Several `solidus_api` JSON templates cache their output under a key that does
+  not account for the requesting user's permissions. With fragment caching
+  enabled, a fragment rendered for an admin is served to later non-admin requests
+  for the same record, exposing `cost_price` on variants and `admin_metadata` on
+  orders, line items and shipments.
+
+  ### Details
+
+  The API adds `cost_price` to variant attributes for users with the `admin` role,
+  and `admin_metadata` to order, line item and shipment attributes for users who
+  `can?(:admin, resource)`. These templates wrap that output in `json.cache!` with
+  a key that is the same for every viewer:
+
+  - `spree/api/variants/_small.json.jbuilder`
+  - `spree/api/variants/_big.json.jbuilder`
+  - `spree/api/orders/_order.json.jbuilder`
+  - `spree/api/line_items/_line_item.json.jbuilder`
+  - `spree/api/shipments/_small.json.jbuilder`
+  - `spree/api/shipments/_big.json.jbuilder`
+  - `spree/api/shipments/show.json.jbuilder`
+
+  Whichever request renders a record first decides what later requests receive
+  until the record's `updated_at` changes. If that request came from an admin, the
+  admin-only attributes are returned to everyone.
+
+  This requires `config.action_controller.perform_caching = true` (the Rails
+  production default) and an admin having requested the record through the API,
+  which the legacy backend does during normal use.
+
+  The fix adds the resolved attribute lists to each cache key.
+
+  ### Impact
+
+  An unauthenticated guest, or any holder of a non-admin API key, can read:
+
+  - `cost_price` for variants an admin has previously requested through the API.
+  - `admin_metadata` on orders, line items and shipments they are otherwise
+    permitted to view.
+
+  The issue is limited to confidentiality and does not expose customer personal
+  data or credentials.
+
+  ### Workaround
+
+  Stores that cannot upgrade can disable fragment caching for the API controllers.
+  Caching elsewhere in the application is unaffected; API responses will be
+  slower.
+
+  ```ruby
+  # config/initializers/solidus_api_caching.rb
+  Rails.application.config.to_prepare do
+    Spree::Api::BaseController.perform_caching = false
+  end
+  ```
+
+  ### Credit
+
+  Reporter: Mind the Hack @mindthehack-ai
+cvss_v4: 6.3
+unaffected_versions:
+  - "< 2.4.0"
+patched_versions:
+  - ">= 4.6.5, < 4.7.0"
+  - ">= 4.7.3, < 4.8.0"
+  - ">= 4.8.1"

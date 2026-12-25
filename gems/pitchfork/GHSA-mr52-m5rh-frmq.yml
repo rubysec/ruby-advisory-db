@@ -1,0 +1,90 @@
+---
+gem: pitchfork
+ghsa: mr52-m5rh-frmq
+url: https://github.com/Shopify/pitchfork/security/advisories/GHSA-mr52-m5rh-frmq
+title: pitchfork chunked trailer headers allow CRLF injection and additional header line emission (residual of CVE-2025-30221)
+date: 2026-11-18
+description: |
+  ### Summary
+
+  pitchfork chunked trailer headers allow CRLF injection and additional header
+  line emission (residual of CVE-2025-30221)
+
+  ### Details
+
+  #### Affected versions and vulnerable location
+
+  - Confirmed present on the released tag `v0.18.2` and on the default-branch
+    `master` HEAD `c95f7a6e7a965516934095ef289118683c9dc4b3`.
+  - The published CVE fix for normal headers is present starting at `v0.11.0` (via
+    `Pitchfork::HttpResponse::ILLEGAL_HEADER_VALUE` filtering in `append_header`).
+  - Vulnerable sink (CR/LF not neutralized):
+    - `lib/pitchfork/chunked.rb:79-82` in
+      `Pitchfork::Chunked::TrailerBody#yield_trailers`
+    - Exact emission: `yield "#{k}: #{v}\r\n"`.
+
+  #### Reachability trace (verified from source)
+
+  1. Middleware wiring: `Pitchfork.builder` inserts `Pitchfork::Chunked` into the
+     Rack middleware stack.
+     - `lib/pitchfork.rb:97-103`
+
+  2. Chunked trailer wrapping: `Pitchfork::Chunked#call` sets the response body to
+     `TrailerBody` when the Rack response includes `headers['trailer']`.
+     - `lib/pitchfork/chunked.rb:104-120`
+
+  3. Vulnerable sink: `Pitchfork::Chunked::TrailerBody#yield_trailers` serializes
+     each trailer header as `yield "#{k}: #{v}\r\n"` without neutralizing CR or LF
+     in either key or value.
+     - `lib/pitchfork/chunked.rb:78-82`
+
+  4. Production write path: `Pitchfork::HttpServer#process_client` calls
+     `http_response_write` with the middleware-wrapped response body.
+     - `lib/pitchfork/http_server.rb:844-880`
+
+  5. Socket emission: `Pitchfork::HttpResponse#http_response_write` iterates
+     `body.each` and writes every yielded chunk to the client socket.
+     - `lib/pitchfork/http_response.rb:45-79`
+
+  ### Impact
+
+  #### Attacker model
+
+  - Attacker: a remote HTTP client.
+  - Preconditions:
+    - The target application runs under `pitchfork`.
+    - The application uses chunked transfer encoding and emits HTTP response
+      trailers (it sets Rack response `"trailer"` and provides a body object that
+      responds to `trailers`).
+    - The application populates trailer key/value data from untrusted request data
+      (directly or via reflection), including attacker-supplied `\r\n` sequences.
+
+  #### Severity and CVSS reasoning
+
+  - CVSS: `CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:N`
+  - Rationale:
+    - Network reachable (AV:N).
+    - No authentication required at the `pitchfork` layer (PR:N).
+    - Complexity is low because the attacker only needs to send a request that
+      causes the application to reflect attacker-controlled data into trailer
+      values containing CRLF.
+    - Impact is integrity of the HTTP response (injected additional trailer header
+      lines). No direct confidentiality or availability impact at the `pitchfork`
+      layer is evident from the code path.
+
+  ### Suggested fix
+
+  Apply the same control-character neutralization used by
+  `Pitchfork::HttpResponse#append_header` to both trailer header names (`k`) and
+  values (`v`) in `Pitchfork::Chunked::TrailerBody#yield_trailers`.
+
+  Concrete patch approach:
+
+  - In `lib/pitchfork/chunked.rb`, define a trailer-specific
+    `ILLEGAL_HEADER_VALUE` identical to
+    `Pitchfork::HttpResponse::ILLEGAL_HEADER_VALUE`.
+  - In `yield_trailers`, skip trailer pairs where `k` or `v` contains any illegal
+    control characters (including `\r` and `\n`).
+cvss_v3: 5.3
+patched_versions:
+  - ">= 0.18.3"

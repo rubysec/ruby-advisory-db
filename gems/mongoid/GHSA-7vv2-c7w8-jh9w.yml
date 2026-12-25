@@ -1,0 +1,47 @@
+---
+gem: mongoid
+cve: 2026-135141
+ghsa: 7vv2-c7w8-jh9w
+url: https://github.com/mongodb/mongoid/security/advisories/GHSA-7vv2-c7w8-jh9w
+title: Mongoid default scope that returns `none` matches all documents
+date: 2026-11-25
+description: |
+  ### Summary
+
+  A model whose default scope evaluates to `none` (for example a deny-all scope)
+  has that scope silently ignored. Class-level queries such as `count`, `all`,
+  `where`, `find`, `first` and `pluck` then run with an empty selector and return
+  every document in the collection, and `update_all` and `delete_all` act on all
+  of them. Applications that use a `none` default scope to hide documents from a
+  caller are exposed.
+
+  ### Details
+
+  Default scopes are applied with `Criteria#merge!`
+  ([scopable.rb:17](https://github.com/mongodb/mongoid/blob/v9.1.2/lib/mongoid/criteria/scopable.rb#L17)).
+  `merge!`
+  ([criteria.rb:365](https://github.com/mongodb/mongoid/blob/v9.1.2/lib/mongoid/criteria.rb#L365))
+  copies the selector, options and other state from the other criteria, but not
+  the `none` flag, so the `none` is lost. Named scopes are not affected because
+  they have their own check. The same happens when `none` is one branch of a
+  conditional default scope.
+
+  ### Impact
+
+  Confidentiality, and integrity where bulk writes are used: documents that the
+  application intended to make invisible are returned or modified. It applies only
+  to applications that rely on a default scope that is (or can be) `none` as an
+  access control. Applications that do not use such a scope are not affected.
+cvss_v3: 8.1
+cvss_v4: 8.6
+unaffected_versions:
+  - "< 4.0.0"
+patched_versions:
+  - ">= 8.1.14, < 9.0.0"
+  - ">= 9.0.14, < 9.1.0"
+  - ">= 9.1.3"
+related:
+  url:
+    - https://www.cve.org/CVERecord?id=CVE-2026-135141
+    - https://github.com/mongodb/mongoid/releases/tag/v8.1.14
+    - https://github.com/mongodb/mongoid/releases/tag/v9.0.14
