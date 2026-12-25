@@ -1,0 +1,92 @@
+---
+gem: puma
+ghsa: 9v95-fm6g-2gj5
+url: https://github.com/puma/puma/security/advisories/GHSA-9v95-fm6g-2gj5
+title: Request logger writes REMOTE_USER unescaped, allowing authenticated clients to add log lines
+date: 2026-11-25
+description: |
+  ### Impact
+
+  An attacker can add entries to the request log, and to anything that reads it,
+  that look like requests from other clients or users.
+
+  With request logging turned on, a client can add lines to Puma's request log
+  when the application or its middleware copies request data that contains a line
+  break into the Rack `env`. The usual case is HTTP Basic authentication with a
+  username that contains a line break. The request must pass authentication, so
+  the application has to accept such a username: for example, with a check that
+  compares only the password.
+
+  <details>
+  <summary>Technical details</summary>
+
+  Puma's request logger writes one line for each request. The line is built from
+  values in the Rack `env`: the client address or the `X-Forwarded-For` header,
+  `REMOTE_USER`, the request method, the path, the query string and the protocol.
+  Puma's parser rejects control characters in the request line and in header
+  values, except for TAB. Values that the application or its middleware put in the
+  `env` are not checked, and Puma wrote them to the log as they were. It should
+  escape control characters first.
+
+  `Rack::Auth::Basic` sets `REMOTE_USER` to the username from the `Authorization`
+  header after base64 decoding, so the username can contain any byte.
+
+  </details>
+
+  #### What configurations are affected
+
+  Deployments where both of these are true:
+
+  - Request logging is on, with `log_requests true` in the config file or with
+    `--log-requests` (`-v`).
+  - The application or its middleware sets a logged `env` value from request data
+    that can contain a control character. `Rack::Auth::Basic` does this for
+    `REMOTE_USER` if the application's block accepts the username.
+
+  The default configuration is not affected: request logging is off by default.
+
+  ### Patches
+
+  Users should upgrade to versions 7.2.4, 8.0.5 or 8.1.3.
+
+  ### Workarounds
+
+  Turn request logging off:
+
+  ```ruby
+  log_requests false
+  ```
+
+  Or reject usernames that contain control characters in the application's
+  authentication code. For `Rack::Auth::Basic`:
+
+  ```ruby
+  use Rack::Auth::Basic do |username, password|
+    !username.b.match?(/[\x00-\x1f\x7f]/n) && valid_credentials?(username, password)
+  end
+  ```
+
+  ### Possible breakage
+
+  Control characters in request log lines are now written as `\xNN`. A TAB in an
+  `X-Forwarded-For` header, for example, is logged as `\x09`.
+
+  Bytes that are not valid UTF-8 are also written as `\xNN`. A Latin-1 `é`, for
+  example, is logged as `\xE9`. Valid UTF-8 text is not changed.
+
+  ### References
+
+  - [CWE-117: Improper Output Neutralization for
+    Logs](https://cwe.mitre.org/data/definitions/117.html)
+  - [GHSA-7g2v-jj9q-g3rg](https://github.com/advisories/GHSA-7g2v-jj9q-g3rg)
+    (CVE-2025-25184), the same problem in `Rack::CommonLogger`
+  - `lib/puma/commonlogger.rb`
+
+  ### Acknowledgements
+
+  Reported by @DicksonWu654.
+cvss_v4: 2.3
+patched_versions:
+  - ">= 7.2.4, < 8.0.0"
+  - ">= 8.0.5, < 8.1.0"
+  - ">= 8.1.3"

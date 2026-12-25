@@ -1,0 +1,41 @@
+---
+gem: avo
+ghsa: hjh3-qv5r-cf64
+url: https://github.com/avo-hq/avo/security/advisories/GHSA-hjh3-qv5r-cf64
+title: Search endpoint looks up records of models that have no Avo resource
+date: 2026-11-25
+description: |
+  ## Summary
+
+  For a belongs_to search with an attach scope, Avo's search endpoint took a model
+  name and an id from the request (`via_parent_resource_class` and
+  `via_parent_resource_id`) and loaded that record. The name was looked up among
+  every model in the app, not only the ones that have an Avo resource.
+
+  A signed-in Avo user could ask about any model and tell from the response
+  whether a record with a given id exists: an existing id answered normally, a
+  missing id answered "not found", and an unknown model name gave an error. No
+  record data was returned.
+
+  ## Patches
+
+  Fixed in **avo 3.34.6**. Avo 4 is fixed since **avo 4.4.6**, which removed that
+  endpoint.
+
+  On Avo 3 the parent is now found through its Avo resource, and a model that has
+  no resource is ignored.
+
+  Avo 3 apps that use avo-pro or avo-advanced also need **3.34.6** of avo-pro,
+  avo-advanced, avo-dashboards, avo-menu and avo-dynamic_filters, because they pin
+  the avo version exactly. Run `bundle update avo` together with those gems.
+
+  Commits: avo-hq/avo@042a4b6e5 (3.x), avo-hq/avo@d3cd8db02 (4.x).
+
+  ## Workarounds
+
+  Upgrade. No setting turns the lookup off.
+unaffected_versions:
+  - "< 2.7.0"
+patched_versions:
+  - ">= 3.34.6, < 4.0.0.beta.1"
+  - ">= 4.4.6"

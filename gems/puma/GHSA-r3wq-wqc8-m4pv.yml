@@ -1,0 +1,106 @@
+---
+gem: puma
+ghsa: r3wq-wqc8-m4pv
+url: https://github.com/puma/puma/security/advisories/GHSA-r3wq-wqc8-m4pv
+title: SSL bind with the localhost gem's certificate ignores verify_mode, allowing connections without a client certificate
+date: 2026-11-25
+description: |
+  ### Impact
+
+  An SSL bind that requires client certificates (`verify_mode=force_peer`) serves
+  clients that have no certificate, or any certificate, when the bind has no
+  `cert` and `key` and the `localhost` gem is loaded. Puma applies none of the
+  bind's TLS options in that case, and prints no warning.
+
+  Most deployments are not affected. A bind with its own `cert` and `key` is not
+  affected, and neither is JRuby. The `localhost` gem gives Puma a self-signed
+  certificate for development, but Puma uses it in every environment if it is
+  present, including `production`.
+
+  <details>
+  <summary>Technical details</summary>
+
+  When an `ssl://` bind has no `cert` and no `key`, and the `localhost` gem is
+  loaded, Puma serves TLS with that gem's self-signed certificate. Puma built the
+  TLS settings for such a bind from the gem's key and certificate only. It should
+  also apply the other options of the bind. `verify_mode`, `ca`, `no_tlsv1`,
+  `no_tlsv1_1`, `ssl_cipher_filter`, `ssl_ciphersuites`, `verification_flags` and
+  `reuse` had no effect.
+
+  A client with a self-signed certificate of its own is served too. With `cert`
+  and `key` on the same bind, Puma refuses both clients.
+
+  `ssl_bind` in the config file builds the same bind, so `ssl_bind '0.0.0.0',
+  '9292', { verify_mode: 'force_peer', ca: '/path/to/ca.pem' }` is affected in the
+  same way. With `verify_mode=peer`, Puma accepts a client certificate that the
+  `ca` did not sign.
+
+  The gem is loaded when something requires it: `require 'localhost'` in
+  `config/puma.rb` or `config.ru`, or `Bundler.require` when the Gemfile lists the
+  gem in a group that is loaded. A Gemfile entry with `require: false` does not
+  load it.
+
+  </details>
+
+  #### What configurations are affected
+
+  Deployments on MRI where all of these are true:
+
+  - An `ssl://` bind, or `ssl_bind`, has no `cert` and no `key`.
+  - The `localhost` gem is loaded in the Puma process.
+  - The bind sets `verify_mode=peer` or `verify_mode=force_peer`, or another TLS
+    option listed above.
+
+  A bind URL that gives only `cert_pem=` and `key_pem=` counts as having no `cert`
+  and no `key`. `ssl_bind` with `cert_pem:` and `key_pem:` is not affected.
+
+  The default configuration is not affected: Puma has no SSL bind by default. Puma
+  has used the `localhost` gem's certificate for binds that carry other options
+  since 5.6.0 ([#2764](https://github.com/puma/puma/pull/2764)).
+
+  ### Patches
+
+  Users should upgrade to versions 7.2.4, 8.0.5 or 8.1.3.
+
+  ### Workarounds
+
+  Give the bind its own certificate and key:
+
+  ```ruby
+  ssl_bind '0.0.0.0', '9292', {
+    cert: '/path/to/cert.pem',
+    key: '/path/to/key.pem',
+    verify_mode: 'force_peer',
+    ca: '/path/to/ca.pem'
+  }
+  ```
+
+  Or load the `localhost` gem only in development. Without the gem, a bind with no
+  `cert` and `key` does not start.
+
+  ```ruby
+  gem "localhost", group: :development
+  ```
+
+  ### Possible breakage
+
+  A bind that uses the `localhost` gem's certificate now applies its other
+  options. Options that had no effect can now stop Puma at boot. Examples are
+  `verify_mode=peer` or `force_peer` with no `ca`, a `verify_mode` value that Puma
+  does not know, a `ca` file that does not exist, and an unknown
+  `verification_flags` value.
+
+  ### References
+
+  - [Self-signed SSL certificates via the `localhost`
+    gem](https://github.com/puma/puma/blob/main/docs/binding.md)
+  - [CWE-295: Improper Certificate
+    Validation](https://cwe.mitre.org/data/definitions/295.html)
+  - `lib/puma/binder.rb` (`localhost_authority_context`)
+cvss_v4: 6.3
+unaffected_versions:
+  - "< 5.6.0"
+patched_versions:
+  - ">= 7.2.4, < 8.0.0"
+  - ">= 8.0.5, < 8.1.0"
+  - ">= 8.1.3"

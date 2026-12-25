@@ -1,0 +1,52 @@
+---
+gem: solidus_api
+ghsa: r9gh-7v7c-6g4j
+url: https://github.com/solidusio/solidus/security/advisories/GHSA-r9gh-7v7c-6g4j
+title: Customer API keeps the original line price after variant_id is changed to a more expensive SKU
+date: 2026-11-05
+description: |
+  ### Summary
+
+  A customer can use `PUT /api/orders/:number` to change the variant of a line
+  item already in their cart. The line item keeps the price it was given when it
+  was first added, so a customer can add a cheap variant and then switch the line
+  to an expensive one. Tax and shipping are then calculated from the lower price,
+  and the order can be checked out for less than the catalog price.
+
+  ### Details
+
+  `Spree::PermittedAttributes.line_item_attributes` permits `:id`, `:variant_id`
+  and `:quantity`. `Spree::Api::OrdersController#update` passes
+  `line_items_attributes` (or `line_items`, which it renames) through those
+  permitted attributes to `Spree::OrderContents#update_cart`, so a request that
+  includes the `id` of an existing line item and a new `variant_id` reassigns that
+  line to another variant.
+
+  A line item's price is copied from its variant when the item is added to the
+  cart. Changing the variant afterwards does not copy the new variant's price
+  unless `Spree::Config.recalculate_cart_prices` is enabled, and that preference
+  defaults to `false` for stores on Solidus versions earlier than 5.0. When it is
+  `false`, `Spree::OrderUpdater` never reprices the line, so the order keeps the
+  original variant's price for the rest of checkout.
+
+  ### Impact
+
+  Any customer with a session or API key can buy any variant at the price of a
+  cheaper one, and pay correspondingly less tax and shipping. The merchant
+  collects less than the catalog price and may ship goods worth more than the
+  payment.
+
+  Stores are affected if they expose the Solidus API to customers and have not set
+  `recalculate_cart_prices` to `true`. No admin access is needed, only a customer
+  account and two variants with different prices.
+
+  ### Credit
+
+  Kyaw Myo Han ([@chrishsec](https://hackerone.com/chrishsec)) GitHub:
+  https://github.com/ChrishSec Website: https://chrishsec.com/ X:
+  https://x.com/ChrishSec
+cvss_v3: 5.3
+patched_versions:
+  - ">= 4.6.5, < 4.7.0"
+  - ">= 4.7.3, < 4.8.0"
+  - ">= 4.8.1"

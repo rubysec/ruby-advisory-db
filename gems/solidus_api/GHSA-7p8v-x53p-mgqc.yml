@@ -1,0 +1,67 @@
+---
+gem: solidus_api
+ghsa: 7p8v-x53p-mgqc
+url: https://github.com/solidusio/solidus/security/advisories/GHSA-7p8v-x53p-mgqc
+title: Customer can change shipping address after selecting quote via API
+date: 2026-11-05
+description: |
+  ### Summary
+
+  A customer can update the address on an order via the `PUT
+  /api/orders/:order_number/addresses/:address_id` endpoint in solidus_api after
+  the delivery step without invalidating shipments or shipping rates. The order
+  can then be completed with a shipping method and cost chosen for the previous
+  address.
+
+  ### Details
+
+  `Spree::Api::AddressesController#update` calls
+  `@order.update("ship_address_attributes" => ...)` directly. Shipping rates are
+  regenerated on the transition from the `address` state to the `delivery` state
+  via `create_proposed_shipments`/`ensure_available_shipping_rates`. Nothing
+  re-runs the estimator on a later address change, and no completion check
+  verifies the selected method serves the final ship_address. The default customer
+  permission set grants necessary privileges to hit this endpoint for any
+  incomplete order they own. `PUT /api/orders/:id` is not affected as it will
+  restart the checkout flow. `PUT /api/checkouts/:id` is not affected as it
+  restricts address parameters to the appropriate order states.
+
+  To address this, we've made this endpoint use the order contents API via
+  `@order.contents.update_cart(...)`. Pending shipments are destroyed and the
+  order returns to the address step. API clients that change an address at
+  delivery or later will find the order back at address and must re-advance the
+  checkout. This matches what `PUT /api/orders/:id` already does.
+
+  ### Workaround
+
+  For stores that cannot upgrade immediately, put the following in an initializer:
+
+  ```ruby
+  Rails.application.config.to_prepare do
+    module SpreeApiAddressesRestartCheckout
+      def update
+        super
+        @order.check_shipments_and_restart_checkout if response.successful?
+      end
+      Spree::Api::AddressesController.prepend self
+    end
+  end
+  ```
+
+  ### Impact
+
+  A customer can complete an order shipped to a destination whose correct shipping
+  method is more expensive or not offered at all, while paying the rate selected
+  for different destination. The attack is limited to the attackers own own order
+  and data. Financial gain is bounded by the shipping cost difference per order.
+  The zone-restriction bypass may matter for stores that use zones to exclude
+  destinations for regulatory or other reasons.
+
+  ### Credits
+
+  George Managadze gr33nreaper georgemanagadze1@gmail.com
+cvss_v3: 5.3
+patched_versions:
+  - ">= 4.6.5, < 4.7.0"
+  - ">= 4.7.3, < 4.8.0"
+  - ">= 4.8.1"

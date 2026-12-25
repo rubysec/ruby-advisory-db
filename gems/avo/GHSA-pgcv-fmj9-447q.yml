@@ -1,0 +1,48 @@
+---
+gem: avo
+ghsa: pgcv-fmj9-447q
+url: https://github.com/avo-hq/avo/security/advisories/GHSA-pgcv-fmj9-447q
+title: Open redirect through the referrer param after a save, delete, detach or action
+date: 2026-11-25
+description: |
+  ## Summary
+
+  After a save, a delete, a detach or an action, Avo redirected to the `referrer`
+  param that came with the request, without checking where it pointed. A request
+  carrying `referrer=https://other.example/...` ended on that address.
+
+  A link alone could not trigger it. The param only travels with requests that
+  change data, and those need a valid CSRF token. In our tests a page opened with
+  a crafted `?referrer=` never passed that value on to Avo's forms, so someone
+  would have to get a signed-in user's browser to send the changing request
+  itself.
+
+  Rails also refuses a redirect to another host when its open redirect protection
+  is on, which is the default since `load_defaults 7.0`. There the user saw an
+  error page after the change was saved. Apps on older defaults, or on Rails 6.1,
+  followed the redirect.
+
+  ## Patches
+
+  Fixed in **avo 4.4.7** and **avo 3.34.4**.
+
+  Avo now drops a `referrer` unless it is a path inside the app or an `http` or
+  `https` URL on the same host, and goes to its default page instead.
+
+  Avo 3 apps that use avo-pro or avo-advanced also need **3.34.4** of avo-pro,
+  avo-advanced, avo-dashboards, avo-menu and avo-dynamic_filters, because they pin
+  the avo version exactly. Run `bundle update avo` together with those gems.
+
+  Commits: avo-hq/avo@cc681bcee (4.x), avo-hq/avo@84666eb15 (3.x).
+
+  ## Workarounds
+
+  Upgrade. On Rails 7.0 or newer, keep the open redirect protection on
+  (`config.action_controller.raise_on_open_redirects = true`, or
+  `config.action_controller.action_on_open_redirect = :raise` on Rails 8.1), so
+  Rails refuses the outside redirect.
+unaffected_versions:
+  - "< 1.0.0"
+patched_versions:
+  - ">= 3.34.4, < 4.0.0.beta.1"
+  - ">= 4.4.7"

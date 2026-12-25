@@ -1,0 +1,51 @@
+---
+gem: pitchfork
+ghsa: p9r3-wjcg-rwv5
+url: https://github.com/Shopify/pitchfork/security/advisories/GHSA-p9r3-wjcg-rwv5
+title: pitchfork can expose uninitialized request buffer data after a chunked body parse error
+date: 2026-11-18
+description: |
+  ### Summary
+
+  pitchfork expands the chunked body destination String before it decodes body
+  bytes.
+
+  A parser error can leave the expanded String length visible to Ruby code.
+
+  A later `rack.input.read(length)` can return bytes that the parser never wrote.
+
+  ### Details
+
+  `HttpParser#filter_body` calls `rb_str_resize(dst, srclen)` before dechunking.
+
+  The parser sets the real output length only after `http_parser_execute` returns.
+
+  A parse error raises before `rb_str_set_len(dst, hp->s.dest_offset)` runs.
+
+  Ruby documents the added bytes from `rb_str_resize` as garbage bytes.
+
+  `StreamInput#read(length)` does not clear `@rbuf` in an `ensure` block.
+
+  A caller can rescue `Pitchfork::HttpParserError` and read `@rbuf` again.
+
+  `StreamInput#read` without a length uses `read_all`, which clears `@rbuf` in
+  `ensure`.
+
+  Affected code:
+
+  - `ext/pitchfork_http/pitchfork_http.rl:885-947`
+  - `lib/pitchfork/stream_input.rb:45-70`
+  - `lib/pitchfork/stream_input.rb:125-141`
+  - `ext/pitchfork_http/c_util.h:76-91`
+
+  ### Impact
+
+  A remote client can trigger disclosure of heap bytes to app code.
+
+  The disclosure reaches the client only if app code reads and exposes
+  `rack.input` after the parser error.
+
+  The leaked bytes can include data from an earlier request in the same worker.
+cvss_v3: 5.9
+patched_versions:
+  - ">= 0.18.3"

@@ -1,0 +1,66 @@
+---
+gem: solidus_core
+ghsa: pr4p-xm72-h6r3
+url: https://github.com/solidusio/solidus/security/advisories/GHSA-pr4p-xm72-h6r3
+title: Order token still reads and changes a cart after the order belongs to a customer account
+date: 2026-11-05
+description: |
+  ### Summary
+
+  When a customer creates an order, Solidus stores a guest_token on that order and
+  sets user_id to the customer. associate_user! writes user_id and does not rotate
+  guest_token. DefaultCustomer allows :show and :update when the supplied token
+  equals order.guest_token, including after order.user is set. The API accepts
+  that value as order_token in the query string or in X-Spree-Order-Token. No user
+  API key and no password are required. The storefront also puts this token in
+  order and checkout URLs. A copy of that URL is enough to keep using the API.
+
+  ### Details
+
+  Affected code core/app/models/spree/permission_sets/default_customer.rb —
+  show/update allowed when token == order.guest_token
+  core/app/models/spree/order.rb — associate_user! does not change guest_token
+  api/app/controllers/spree/api/base_controller.rb — order_token comes from the
+  header or params[:order_token]
+
+  ### Impact
+
+  Anyone who obtains the order token can read the cart and add, change, or remove
+  items after the order belongs to the customer. They do not need the customer’s
+  password or API key. The token is exposed anywhere a checkout or order link is
+  copied: browser history, Referer, support transcripts, proxy logs, or a shared
+  link. The token stays valid until the order is completed.
+
+  ### Workaround
+
+  If you are unable to upgrade to a secure version, apply the following fix in an
+  initializer:
+
+  ```ruby
+  Rails.application.config.to_prepare do
+    module SpreeOrderRotateGuestToken
+      def associate_user!(user, override_email = true)
+        user_changed = user_id != user.try(:id)
+        super
+
+        if user_changed
+          self.guest_token = nil
+          token = create_token
+          self.class.unscoped.where(id:).update_all(guest_token: token) if persisted?
+        end
+      end
+      Spree::Order.prepend self
+    end
+  end
+  ```
+
+  ### Credit
+
+  Kyaw Myo Han ([@chrishsec](https://hackerone.com/chrishsec)) GitHub:
+  https://github.com/ChrishSec Website: https://chrishsec.com/ X:
+  https://x.com/ChrishSec
+cvss_v3: 4.8
+patched_versions:
+  - ">= 4.6.5, < 4.7.0"
+  - ">= 4.7.3, < 4.8.0"
+  - ">= 4.8.1"

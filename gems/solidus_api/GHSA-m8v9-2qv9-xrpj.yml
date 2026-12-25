@@ -1,0 +1,80 @@
+---
+gem: solidus_api
+ghsa: m8v9-2qv9-xrpj
+url: https://github.com/solidusio/solidus/security/advisories/GHSA-m8v9-2qv9-xrpj
+title: Missing authorization check on the target shipment in the transfer_to_shipment API endpoint
+date: 2026-11-05
+description: |
+  ### Summary
+
+  `POST /api/shipments/transfer_to_shipment` authorizes the source shipment but
+  not the target, and does not require both to belong to the same order. A user
+  allowed to manage only some shipments can move inventory units into a shipment
+  they cannot update, including one on another order.
+
+  Only stores with custom permission sets that grant conditional access to
+  `Spree::Shipment` (for example, scoped by stock location) are affected. The
+  permission sets shipped with Solidus that allow transfers already grant access
+  to every shipment.
+
+  ### Details
+
+  `Spree::Api::ShipmentsController#transfer_to_shipment` loads the target without
+  scoping or authorization:
+
+  ```ruby
+  @desired_shipment ||= Spree::Shipment.find_by!(number: params[:target_shipment_number])
+  ```
+
+  `Spree::FulfilmentChanger` then reassigns the inventory units to it. The units
+  keep their original line item, so the target shipment ends up holding units its
+  order has no line item for.
+
+  ### Impact
+
+  A user with management access limited to a subset of shipments can alter
+  shipments outside that subset. This can lead to items being fulfilled to the
+  wrong customer and leaves both orders with inconsistent shipment records.
+
+  No data is exposed, and customers and unauthenticated users cannot trigger it.
+  The user must already hold `:manage` on the source shipment and know the target
+  shipment's number.
+
+  ### Workarounds
+
+  Stores that only use the permission sets shipped with Solidus do not need to
+  take any action.
+
+  Stores that cannot upgrade can apply the same check as the patched releases by
+  adding an initializer:
+
+  ```ruby
+  # config/initializers/check_transfer_target_shipment.rb
+  module CheckTransferTargetShipment
+    def transfer_to_shipment
+      unless @desired_shipment
+        @desired_shipment = @original_shipment.order.shipments.find_by!(number: params[:target_shipment_number])
+        authorize! :update, @desired_shipment
+      end
+
+      super
+    end
+  end
+
+  Rails.application.config.to_prepare do
+    Spree::Api::ShipmentsController.prepend(CheckTransferTargetShipment)
+  end
+  ```
+
+  With this in place, the endpoint responds with 404 when the target shipment
+  belongs to a different order and 401 when the user is not allowed to update it.
+  Remove the initializer after upgrading to a patched release.
+
+  ### Credit
+
+  Reporter: Hyun @punixcorn
+cvss_v4: 5.1
+patched_versions:
+  - ">= 4.6.5, < 4.7.0"
+  - ">= 4.7.3, < 4.8.0"
+  - ">= 4.8.1"

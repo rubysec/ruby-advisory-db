@@ -1,0 +1,48 @@
+---
+gem: mongoid
+cve: 2026-135139
+ghsa: w8p4-3q2x-4889
+url: https://github.com/mongodb/mongoid/security/advisories/GHSA-w8p4-3q2x-4889
+title: Mongoid `has_many#delete_all` and `destroy_all` delete records outside the caller's condition
+date: 2026-11-25
+description: |
+  ### Summary
+
+  `delete_all` and `destroy_all` on a `has_many` or `has_and_belongs_to_many`
+  association accept a conditions Hash. If that Hash has a String (or indifferent
+  access) key that also appears in the association's own selector, the caller's
+  condition is replaced instead of combined with it, and more documents are
+  deleted than intended. Rails permitted params produce such Hashes, so code that
+  passes request parameters as conditions is affected.
+
+  ### Details
+
+  The proxy builds its selector with a right-biased merge of the association
+  selector over the caller's Hash
+  ([proxy.rb:541](https://github.com/mongodb/mongoid/blob/v9.1.2/lib/mongoid/association/referenced/has_many/proxy.rb#L541)).
+  The association selector holds String keys (child default scope, the association
+  `scope` option, the foreign key, the polymorphic type, and the primary key list
+  for HABTM), so a String key in the conditions that matches one of them is
+  overwritten. Symbol keys do not collide and are combined correctly. The caller's
+  Hash is also modified in place. The merge dates from 2011.
+
+  ### Impact
+
+  Integrity and availability of data: records that belong to the association and
+  are outside the caller's filter are deleted. The deleted records are limited to
+  the association (same parent, same scope), and the caller must already be
+  allowed to call the bulk delete. Applications that only pass Symbol-keyed
+  conditions, or none, are not affected.
+cvss_v3: 6.5
+cvss_v4: 6.0
+unaffected_versions:
+  - "< 2.1.0"
+patched_versions:
+  - ">= 8.1.14, < 9.0.0"
+  - ">= 9.0.14, < 9.1.0"
+  - ">= 9.1.3"
+related:
+  url:
+    - https://www.cve.org/CVERecord?id=CVE-2026-135139
+    - https://github.com/mongodb/mongoid/releases/tag/v8.1.14
+    - https://github.com/mongodb/mongoid/releases/tag/v9.0.14

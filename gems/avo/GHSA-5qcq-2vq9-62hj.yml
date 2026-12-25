@@ -1,0 +1,77 @@
+---
+gem: avo
+ghsa: 5qcq-2vq9-62hj
+url: https://github.com/avo-hq/avo/security/advisories/GHSA-5qcq-2vq9-62hj
+title: Avo authorization gaps in update, association listings, summary charts and has_one routes
+date: 2026-10-28
+description: |
+  ## Summary
+
+  An internal audit of Avo's controllers found five places where a signed-in Avo
+  user could read or change records past the policies the resource's own pages
+  enforce:
+
+  1. **Update authorized the changed record, not the stored one.** `update` (and,
+     on Avo 4, the reactive edit form's `react_on` request) applied the submitted
+     values first and then asked `update?`. A user denied `update?` on a record
+     could submit values that make the record pass its policy, for example set its
+     owner to themselves under an owner-only policy (`record.user == user`), and
+     the change was saved.
+  2. **Listing through a parent's association skipped the parent's policy.** The
+     has_many search, association distribution charts, and on Avo 4 the resource
+     index with `via_*` params (which avo-scopes count pills also use) listed
+     `parent.<association>` without asking the parent's `view_<association>?`, and
+     accepted any resource name. A user could list a parent's associated records
+     under another resource, filtered by that resource's policy scope. On Avo 3,
+     association charts filtered by the parent's policy scope instead of the
+     listed resource's.
+  3. **Distribution charts skipped `index?`.** Avo 4 ran no policy for summary
+     charts. Avo 3 asked `distribution_chart?`, which most policies do not define,
+     so charts were allowed unless `explicit_authorization` was on. A user denied
+     a resource's index could read its value distribution.
+  4. **The has_one association show route skipped the policy scope.**
+     GHSA-x65r-p6hf-94hv added the `show?` check to
+     `/resources/:resource/:id/:association/:related_id`; the has_one branch still
+     loaded the record without the related resource's policy scope.
+  5. **has_one detach ignored the record in the URL.** The detach route authorized
+     `detach_<association>?` for the record named in the URL, then cleared the
+     association whatever record it held.
+
+  This affects apps that authorize with a policy client: avo-authorization on Avo
+  4, avo-pro on Avo 3. Without one, Avo runs no policies, by design.
+
+  ## Patches
+
+  Fixed in **avo 4.3.8** and **avo 3.33.3**.
+
+  Avo 3 apps that use avo-pro or avo-advanced also need **3.33.3** of avo-pro,
+  avo-advanced, avo-dashboards, avo-menu and avo-dynamic_filters, because they pin
+  the avo version exactly. Run `bundle update avo` together with those gems.
+
+  What changed:
+
+  - `update` asks `update?` on the record as loaded, then again with the submitted
+    values. A policy that checks submitted values keeps working.
+  - A list reached through a parent's association must use the resource that
+    association's field lists with, and asks the parent's `view_<association>?`,
+    the way the association panel does.
+  - Charts ask the resource's `index?`, or on an association page the parent's
+    `view_<association>?`. On Avo 3 they still also ask `distribution_chart?`.
+  - The has_one show route loads the record through the related resource's policy
+    scope.
+  - has_one detach refuses a record that is not the one attached.
+
+  Commits: avo-hq/avo@93450a767 (4.x), avo-hq/avo@3e4b7c4d6 (3.x).
+
+  ## Workarounds
+
+  No configuration closes all five. Upgrade.
+
+  Until then, an `update?` policy that reads the stored value
+  (`record.user_id_was` instead of `record.user_id`) is not affected by (1).
+cvss_v3: 7.1
+unaffected_versions:
+  - "< 1.22.0"
+patched_versions:
+  - ">= 3.33.3, < 4.0.0.beta.1"
+  - ">= 4.3.8"

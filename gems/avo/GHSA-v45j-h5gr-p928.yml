@@ -1,0 +1,53 @@
+---
+gem: avo
+ghsa: v45j-h5gr-p928
+url: https://github.com/avo-hq/avo/security/advisories/GHSA-v45j-h5gr-p928
+title: Stored XSS through the EasyMDE field's preview
+date: 2026-11-25
+description: |
+  ## Summary
+
+  The `easy_mde` field's preview showed the stored markdown as raw HTML. EasyMDE
+  only cleans the preview when a sanitizer is set, and Avo did not set one. A
+  script stored in a markdown column, for example in an `<img onerror>`, ran in
+  the session of the Avo user who previewed it.
+
+  It runs when that user opens the record's Edit page and clicks Preview or Side
+  by side. On the Show page nothing runs on load, but the preview shortcuts
+  (Ctrl-P, F9) stay active there and run it too. Markdown columns often hold text
+  written by the app's end users, who have no Avo access.
+
+  Avo has used EasyMDE for this field since `2.32.6`. Earlier versions used
+  SimpleMDE for the same field. We did not test those, and the range below
+  includes them.
+
+  ## Patches
+
+  Fixed in **avo 4.4.9** and **avo 3.34.6**.
+
+  The preview now passes through DOMPurify. HTML written in the markdown still
+  shows, without scripts and event handlers. The fix is the patch that came with
+  the report.
+
+  Avo 3 apps that use avo-pro or avo-advanced also need **3.34.6** of avo-pro,
+  avo-advanced, avo-dashboards, avo-menu and avo-dynamic_filters, because they pin
+  the avo version exactly. Run `bundle update avo` together with those gems.
+
+  Commits: avo-hq/avo@cea6c7dbb (4.x), avo-hq/avo@55290bb6c (3.x).
+
+  ## Workarounds
+
+  Upgrade. Until then, keep HTML out of the columns an `easy_mde` field edits, for
+  example by stripping tags when the app saves text from its end users.
+unaffected_versions:
+  - "< 0.4.1"
+patched_versions:
+  - ">= 3.34.6, < 4.0.0.beta.1"
+  - ">= 4.4.9"
+related:
+  url:
+    - https://rubygems.org/gems/avo/versions/0.4.1
+    - https://rubygems.org/gems/avo/versions/0.5.0.beta1
+notes: |
+  Markdown preview field introduced in 0.4.1; SimpleMDE controller shipped in
+  0.5.0.beta1.

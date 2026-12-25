@@ -1,0 +1,101 @@
+---
+gem: solidus_core
+ghsa: qj8v-qw92-p6cx
+url: https://github.com/solidusio/solidus/security/advisories/GHSA-qj8v-qw92-p6cx
+title: Users can attach guest's gateway payment profile to their own payment
+date: 2026-11-05
+description: |
+  ### Summary
+
+  This is a follow-up to GHSA-vgwx-9pm9-8qvj. The ownership check added there
+  exempted credit cards with no user. Cards saved during guest checkout always
+  have no user. Any user that knows a guest card's gateway profile ID can attach
+  it to a payment on their own order.
+
+  Note that Solidus never exposes these IDs to non-admins. The fix is available in
+  solidus_core v4.6.5, v4.7.3, and v4.8.1.
+
+  ### Details
+
+  The check in `Spree::PaymentCreate#ensure_gateway_profile_ownership!` looked for
+  cards where `user_id` is not `NULL` and differs from the order's user.
+  `build_source` assigned the order's user to the new card. For guest orders that
+  is nil. Gateways that support profiles write their IDs onto the card after the
+  payment saves, so guest cards hold live gateway identifiers.
+
+  The following entrypoints are affected:
+
+  - `POST /api/orders/:order_id/payments`
+  - `PUT /api/checkouts/:id` at the payment step
+  - `PUT /api/orders/:id`
+  - any storefront checkout endpoint using the permitted checkout payment
+    attributes
+
+  Only payment methods whose source class is `Spree::CreditCard` are affected.
+  This includes but is not limited to solidus_stripe 4.x and legacy ActiveMerchant
+  gateways. Importantly, the following gateways are **not** affected:
+
+  - solidus_stripe 5.x
+  - solidus_braintree
+  - solidus_paypal_commerce_platform
+  - solidus_affirm_v2
+  - solidus_afterpay
+  - solidus_klarna_payments
+  - solidus_square
+  - solidus_virtual_gift_card
+
+  To fix this, submitted IDs are rejected when stored on any card not owned by the
+  order's user, including cards with no user.
+
+  ### Workaround
+
+  If your store doesn't submit gateway tokens through these parameters, you can
+  disable them completely:
+
+  ```ruby
+  Spree::PermittedAttributes.source_attributes.delete(:gateway_customer_profile_id)
+  Spree::PermittedAttributes.source_attributes.delete(:gateway_payment_profile_id)
+  ```
+
+  If your store accepts gateway tokens but can't upgrade, put the following in an
+  initializer:
+
+  ```ruby
+  module GatewayProfileOwnershipWorkaround
+    private
+
+    def ensure_gateway_profile_ownership!(source_class)
+      return unless source_class <= Spree::CreditCard
+
+      %i[gateway_customer_profile_id gateway_payment_profile_id].each do |attribute|
+        value = source_attributes[attribute]
+        next if value.blank?
+
+        foreign_cards = Spree::CreditCard.where(attribute => value)
+        if order&.user_id
+          foreign_cards = foreign_cards.where(user_id: nil).or(foreign_cards.where.not(user_id: order.user_id))
+        end
+        raise ActiveRecord::RecordNotFound if foreign_cards.exists?
+      end
+    end
+  end
+
+  Rails.application.config.to_prepare do
+    Spree::PaymentCreate.prepend(GatewayProfileOwnershipWorkaround)
+  end
+  ```
+
+  ### Impact
+
+  The precondition for this vulnerability is that the attacker already knows the
+  victim's gateway identifier. If they do, they can create payments that will
+  charge that customer's credit card.
+cvss_v3: 3.7
+unaffected_versions:
+  - "< 4.6.4"
+patched_versions:
+  - ">= 4.6.5, < 4.7.2"
+  - ">= 4.7.3, < 4.8.0"
+  - ">= 4.8.1"
+notes: |
+  Affects 4.6.4, 4.7.2 and 4.8.0.

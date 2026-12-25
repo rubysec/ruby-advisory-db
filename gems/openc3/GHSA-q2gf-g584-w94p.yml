@@ -1,0 +1,122 @@
+---
+gem: openc3
+cve: 2026-92166
+ghsa: q2gf-g584-w94p
+url: https://github.com/OpenC3/cosmos/security/advisories/GHSA-q2gf-g584-w94p
+title: OpenC3 JsonDRb denylist bypass through inherited public_send
+date: 2026-09-21
+description: |
+  ## Summary
+
+  `OpenC3::JsonDRb` permits a client to invoke arbitrary public methods on its
+  receiver when `method_whitelist` is `nil`, which is the constructor default. It
+  attempts to protect this mode with `JsonRpcRequest::DANGEROUS_METHODS`, but that
+  denylist omits the inherited public method `public_send`.
+
+  A client can therefore select `public_send` as the outer JSON-RPC method and
+  supply `instance_eval` as its first argument. The outer authorization check
+  permits `public_send`, after which Ruby performs a second dispatch to the method
+  the denylist intended to block. String-form `instance_eval` then evaluates
+  attacker-controlled Ruby in the server process.
+
+  I confirmed this behavior in OpenC3 COSMOS v7.2.1 and the `main` branch at
+  commit `b29e187d68c004d1f77b50f971a39f037639cee7` on July 27, 2026.
+
+  ## Affected code
+
+  `openc3/lib/openc3/io/json_rpc.rb` defines:
+
+  ```ruby
+  DANGEROUS_METHODS = Set['__send__', 'send', 'instance_eval', 'instance_exec']
+  ```
+
+  `openc3/lib/openc3/io/json_drb.rb` initializes:
+
+  ```ruby
+  @method_whitelist = nil
+  ```
+
+  It authorizes and dispatches requests with:
+
+  ```ruby
+  if (@method_whitelist and @method_whitelist.include?(request.method.downcase())) or
+     (!@method_whitelist and !JsonRpcRequest::DANGEROUS_METHODS.include?(request.method.downcase()))
+    result = @object.public_send(request.method.downcase().intern, *request.params)
+  end
+  ```
+
+  Because `public_send` is not denied, the resulting call is equivalent to:
+
+  ```ruby
+  receiver.public_send(:public_send, :instance_eval, attacker_controlled_ruby)
+  ```
+
+  ## Impact
+
+  For a reachable `JsonDRb` service with `method_whitelist == nil`, an
+  unauthenticated requester can evaluate arbitrary Ruby and consequently execute
+  operating-system commands with the privileges of the server process. The
+  receiver does not need to define an unsafe method because `public_send` and
+  `instance_eval` are inherited.
+
+  The practical impact includes access to the service's files, environment
+  variables, credentials, network access, and any command or telemetry
+  capabilities available to its operating-system identity.
+
+  Setting a non-nil positive whitelist blocks this route as long as it contains
+  only the intended RPC methods and excludes reflective dispatch methods such as
+  `public_send`. In Ruby, an empty set is non-nil and denies all requests. A
+  whitelist that explicitly includes `public_send` remains vulnerable.
+
+  ## Exposure and likelihood constraints
+
+  This report does not claim that the stock `/openc3-api/api` endpoint is
+  vulnerable to this route. The packaged CTS initializer assigns
+  `Api::WHITELIST.to_set`, and the documented API requires authorization.
+
+  Exploitation requires all of the following:
+
+  1. A custom or generic `JsonDRb` service is created.
+  2. `method_whitelist` remains unset, or is explicitly assigned `nil`.
+  3. The service is reachable by the requester.
+  4. No surrounding authentication, proxy, firewall, or middleware prevents the
+     request.
+
+  The overall prevalence of that combination is likely low because custom
+  `JsonDRb` services are a nonstandard deployment path and the documented example
+  binds to `127.0.0.1`. However, omission of the whitelist is reasonably likely
+  among developers who do use this path: `nil` is the default, `start_service`
+  does not require a whitelist, and the examples in both `json_drb_object.rb` and
+  `json_api_object.rb` call `start_service` without configuring one.
+
+  In my standalone v7.2.1 environment, `start_service` also encountered an
+  unrelated Puma 8 positional-options incompatibility. This startup issue lowers
+  plug-and-play exposure but does not protect deployments that host the Rack
+  wrapper directly or use a compatible server setup.
+
+  My assessment is therefore low overall real-world prevalence, but medium-to-high
+  likelihood of a nil whitelist conditional on someone following the generic
+  custom-service example. Private custom deployments cannot be measured from the
+  public repository.
+
+  ## References
+
+  - Affected release: https://github.com/OpenC3/cosmos/releases/tag/v7.2.1
+  - Fixed release: https://github.com/OpenC3/cosmos/releases/tag/v7.3.0
+  - Incomplete dangerous-method denylist:
+    https://github.com/OpenC3/cosmos/blob/v7.2.1/openc3/lib/openc3/io/json_rpc.rb#L230
+  - Nil whitelist default:
+    https://github.com/OpenC3/cosmos/blob/v7.2.1/openc3/lib/openc3/io/json_drb.rb#L76
+  - Nil-whitelist authorization and dynamic dispatch:
+    https://github.com/OpenC3/cosmos/blob/v7.2.1/openc3/lib/openc3/io/json_drb.rb#L257-L263
+cvss_v3: 5.6
+unaffected_versions:
+  - "< 5.0.6"
+patched_versions:
+  - ">= 7.3.0"
+related:
+  url:
+    - https://www.cve.org/CVERecord/SearchResults?query=CVE-2026-92166
+    - https://github.com/OpenC3/cosmos/releases/tag/v7.3.0
+notes: |
+  CVE-2026-92166 from GHSA URL; reserved but not published.

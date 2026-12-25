@@ -1,0 +1,90 @@
+---
+gem: doorkeeper
+cve: 2026-158977
+ghsa: c8r6-23w7-5q9p
+url: https://github.com/doorkeeper-gem/doorkeeper/security/advisories/GHSA-c8r6-23w7-5q9p
+title: Client authentication silently accepts multiple simultaneous methods (RFC 6749 §2.3)
+date: 2026-10-21
+description: |
+  ## Vulnerability Details
+
+  **File**: `lib/doorkeeper/oauth/client/credentials.rb` **Line**: 9-14
+  (`Client::Credentials.from_request`) **Affected component**: Client
+  authentication, used by `POST /oauth/token`, `POST /oauth/revoke`, and `POST
+  /oauth/introspect` **CWE**: CWE-287 — Improper Authentication **Severity**: Low
+  **CVSS**: 4.0 — CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:N
+
+  ### Root Cause
+
+  RFC 6749 §2.3 states: "The client MUST NOT use more than one authentication
+  method in each request." `Client::Credentials.from_request` does not enforce
+  this:
+
+  ```ruby
+  Credentials = Struct.new(:uid, :secret) do
+    class << self
+      def from_request(request, *credentials_methods)
+        credentials_methods.inject(nil) do |_, method|
+          method = self.method(method) if method.is_a?(Symbol)
+          credentials = Credentials.new(*method.call(request))
+          break credentials if credentials.present?
+        end
+      end
+      ...
+  ```
+
+  With the default `client_credentials_methods` of `%i[from_basic from_params]`
+  (`lib/doorkeeper/config.rb:600`), this walks extraction methods in order and
+  simply returns the **first** one that yields non-blank credentials — any other
+  credentials present in the same request are silently discarded with no error,
+  warning, or log entry.
+
+  ### Impact
+
+  - **Type**: CWE-287 — Improper Authentication (RFC 6749 §2.3 violation)
+  - **Auth required**: No additional privilege beyond having valid credentials for
+    at least one of the two identities presented
+  - **Consequence**: Ambiguous/incorrect client identity resolution with no
+    server-side signal; in gateway/proxy integration patterns this can cause
+    tokens to be issued, revoked, or introspected under an unintended client
+    identity
+
+  ### Vulnerable Code
+  ```ruby
+  def from_request(request, *credentials_methods)
+    credentials_methods.inject(nil) do |_, method|
+      method = self.method(method) if method.is_a?(Symbol)
+      credentials = Credentials.new(*method.call(request))
+      break credentials if credentials.present?
+    end
+  end
+  ```
+
+  ### Recommended Fix
+  ```ruby
+  def from_request(request, *credentials_methods)
+    matches = credentials_methods.filter_map do |method|
+      method = self.method(method) if method.is_a?(Symbol)
+      credentials = Credentials.new(*method.call(request))
+      credentials if credentials.present?
+    end
+
+    raise Errors::DoorkeeperError, "multiple client authentication methods" if matches.size > 1
+
+    matches.first
+  end
+  ```
+
+  Note: 5.9.5 and 6.0.0.beta1 reject a request that authenticates the client
+  with more than one method (RFC 6749 §2.3). 5.9.6 and 6.0.0.rc1 also reject
+  credentials for one client sent with the `client_id` of another.
+patched_versions:
+  - ">= 5.9.6, < 6.0.0.beta1"
+  - ">= 6.0.0.rc1"
+related:
+  url:
+    - https://www.cve.org/CVERecord/SearchResults?query=CVE-2026-158977
+    - https://github.com/doorkeeper-gem/doorkeeper/releases/tag/v5.9.6
+    - https://github.com/doorkeeper-gem/doorkeeper/releases/tag/v6.0.0.rc1
+notes: |
+  CVE-2026-158977 from GHSA URL; reserved but not published.

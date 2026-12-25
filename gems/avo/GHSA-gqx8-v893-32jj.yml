@@ -1,0 +1,60 @@
+---
+gem: avo
+cve: 2024-25127
+ghsa: gqx8-v893-32jj
+url: https://github.com/avo-hq/avo/security/advisories/GHSA-gqx8-v893-32jj
+title: Browser Back button shows signed-in Avo pages after sign-out
+date: 2026-11-24
+description: |
+  ## Summary
+
+  After a user signed out of Avo, the browser's Back button could bring the
+  signed-in pages back with their data. Browsers keep whole pages in memory for
+  Back, and Avo left them there at sign-out. Anyone who used the same browser tab
+  afterwards could read the page the user signed out from and the Avo pages opened
+  before it. Nothing is exposed over the network, so it takes access to that
+  browser.
+
+  Avo `3.4.2` started clearing Turbo's page cache at sign-out (avo-hq/avo#2477).
+  That does not reach the browser's own cache. In our tests with Chromium 155,
+  Firefox 145 and WebKitGTK 2.54 the pages still came back.
+
+  ## Patches
+
+  Fixed in **avo 4.4.8** and **avo 3.34.5** (initial fixes in 4.4.6 and
+  3.34.3 were incomplete when Avo was mounted at `/`).
+
+  The sign-out menu item now empties the page before it leaves and reloads it if
+  the browser restores it. It also asks the browser to drop the pages opened
+  earlier, with a `Clear-Site-Data: "cache"` response. Browsers honor that header
+  over HTTPS and on `localhost` only, and it also clears the files cached for the
+  site, so they download once more after a sign-out.
+
+  Only Avo's own sign-out menu item does this. A sign-out link an app adds itself,
+  a session that expires, or a sign-out in another tab leave the pages in the
+  browser.
+
+  Avo 3 apps that use avo-pro or avo-advanced also need **3.34.5** of avo-pro,
+  avo-advanced, avo-dashboards, avo-menu and avo-dynamic_filters, because they pin
+  the avo version exactly. Run `bundle update avo` together with those gems.
+
+  Commits: avo-hq/avo@c3e7891b5 (4.x), avo-hq/avo@ace6f3a73 (3.x).
+
+  ## Workarounds
+
+  Upgrade. Sending `Cache-Control: no-store` from Avo's controllers kept Chromium
+  and Firefox from storing the pages in our tests, but WebKitGTK still restored
+  them, so it does not replace the upgrade.
+unaffected_versions:
+  - "< 1.4.0"
+patched_versions:
+  - ">= 3.34.5, < 4.0.0.beta.1"
+  - ">= 4.4.8"
+
+related:
+  url:
+    - https://www.cve.org/CVERecord/SearchResults?query=CVE-2024-25127
+    - https://github.com/avo-hq/avo/releases/tag/v3.34.5
+    - https://github.com/avo-hq/avo/releases/tag/v4.4.8
+notes: |
+  CVE-2024-25127 from GHSA URL; reserved but not published.

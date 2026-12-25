@@ -1,0 +1,107 @@
+---
+gem: openc3
+cve: 2026-92169
+ghsa: hf9c-xwpr-cjvr
+url: https://github.com/OpenC3/cosmos/security/advisories/GHSA-hf9c-xwpr-cjvr
+title: Ruby code injection via unsanitized `suiteRunner` parameters bypasses the script approval (lifecycle) control in Script Runner.
+date: 2026-09-21
+description: |
+  ### Summary
+
+  When a script is launched in "suite" mode, Script Runner builds a Ruby code
+  string by interpolating the client-supplied `suite`, `group` and `method` values
+  and evaluates it with `class_eval`. These values are not validated. An
+  authenticated user who holds only the `script_run` permission - the "runner"
+  role, which is deliberately restricted to executing **approved** scripts and
+  cannot create or edit script code - can inject arbitrary Ruby through the
+  `suite` field, achieving code execution in the Script Runner container while
+  completely bypassing the script approval (lifecycle) control.
+
+  The approval control is enforced in `scripts_controller#run` and is the security
+  boundary that separates a "runner" from an "editor". Because the injected code
+  never passes through the script file (and therefore never through
+  review/approval), this is a control bypass and privilege escalation.
+
+  Note on scope: in COSMOS **Core**, `script_run` already allows editing/running
+  arbitrary scripts, so the boundary is moot there. The meaningful impact is in
+  deployments that enforce the lifecycle/RBAC controls (COSMOS Enterprise, or any
+  per-target RBAC where a role is granted `script_run` but not `script_edit`).
+
+  ### Details
+
+  `openc3/lib/openc3/utilities/running_script.rb` (lines 896-900 in v7.3.0,
+  identical on `main`):
+
+  ```ruby
+  if sr['script']
+    run_text("OpenC3::SuiteRunner.start(#{sr['suite']}, #{sr['group']}, '#{sr['script']}')", initial_filename: "SCRIPTRUNNER")
+  elsif sr['group']
+    run_text("OpenC3::SuiteRunner.#{sr['method']}(#{sr['suite']}, #{sr['group']})", initial_filename: "SCRIPTRUNNER")
+  else
+    run_text("OpenC3::SuiteRunner.#{sr['method']}(#{sr['suite']})", initial_filename: "SCRIPTRUNNER")   # sink
+  end
+  ```
+
+  `suite` and `group` are interpolated **without quoting** (they are expected to
+  be Ruby class names) and `method` is interpolated as a method name. `run_text`
+  compiles and executes the string via `class_eval` (`running_script.rb:1406`).
+
+  The only validation applied is in `openc3/lib/openc3/script/suite_runner.rb:54`:
+
+  ```ruby
+  def self.validate_options(group: nil, script: nil)
+    raise ArgumentError, "Script #{script} requires a Group" if script and not group
+  end
+  ```
+
+  which never inspects the content of `suite`, `group` or `method`.
+
+  The values originate directly from the HTTP request body in
+  `openc3-cosmos-script-runner-api/app/controllers/scripts_controller.rb#run`:
+
+  ```ruby
+  suite_runner = params[:suiteRunner] ? params[:suiteRunner].as_json() : nil
+  ```
+
+  The same controller action enforces the boundary that this bug bypasses:
+
+  ```ruby
+  return unless authorization('script_run', target_name: target_name)
+  # Users with only the script_run (runner) permission may only run approved scripts.
+  if lifecycle_enabled?() and (state = lifecycle_state(scope, name)) and state != 'approved' and !authorization('script_edit')
+    return
+  end
+  ```
+
+  A runner therefore launches an approved, benign script by name (satisfying the
+  check) while smuggling arbitrary Ruby in the `suite` field, which was never
+  reviewed.
+
+  ### Impact
+
+  **Improper neutralization of input used in code (CWE-94)** enabling
+  **authorization bypass (CWE-863)**. Affected are deployments that rely on the
+  script lifecycle/approval control or on per-target RBAC - i.e. COSMOS Enterprise
+  and any configuration where a role is granted `script_run` without
+  `script_edit`.
+
+  - A low-privileged "runner" executes arbitrary Ruby (and OS commands) in the
+    Script Runner container, bypassing the approval workflow that is the entire
+    purpose of the runner/editor split.
+  - Under per-target RBAC, it also allows executing code in the context of a
+    target the user is not authorized to edit.
+
+  ### Suggested fix
+
+  Treat `suiteRunner` values as identifiers, not code.
+cvss_v3: 8.8
+unaffected_versions:
+  - "< 6.5.0"
+patched_versions:
+  - ">= 7.4.0"
+
+related:
+  url:
+    - https://www.cve.org/CVERecord/SearchResults?query=CVE-2026-92169
+notes: |
+  CVE-2026-92169 from GHSA URL; reserved but not published.

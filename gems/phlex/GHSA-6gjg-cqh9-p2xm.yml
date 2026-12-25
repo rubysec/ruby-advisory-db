@@ -1,0 +1,69 @@
+---
+gem: phlex
+ghsa: 6gjg-cqh9-p2xm
+url: https://github.com/yippee-fun/phlex/security/advisories/GHSA-6gjg-cqh9-p2xm
+title: Phlex XSS via attribute values inside `noscript`, comments and other raw text elements
+date: 2026-11-23
+description: |
+  ### Impact
+
+  Phlex 2 escaped only `"` in attribute values. That keeps a value inside its
+  attribute, but some elements end at their closing tag even when it appears
+  inside an attribute value. With scripting enabled, `<noscript>` is one of them,
+  because its content isn't parsed as markup. A comment ends the same way at
+  `-->`, and so do `<textarea>`, `<title>` and `<iframe>`.
+
+  So a user-controlled attribute value on an element inside one of these could end
+  the enclosing element early and inject markup, including script that runs as the
+  page loads, with no interaction. This affects every kind of attribute value:
+  Strings, Symbols, token lists, nested `data:` hashes, styles and `safe` values.
+
+  Passing user input as an attribute value is meant to be safe in Phlex, so any
+  application that renders user-controlled attribute values on elements inside
+  `noscript`, a comment, `textarea`, `title` or `iframe` was vulnerable. A common
+  case is a `noscript` fallback, such as an image or link with user-provided text
+  in its attributes.
+
+  Phlex 1.x is not affected, because it HTML-escapes attribute values in full.
+
+  ### Patches
+
+  Phlex now escapes `<` and `>` in attribute values, as `&lt;` and `&gt;`, as well
+  as `"`. The value the browser reads is unchanged. The patch covers the Ruby
+  serialiser, the compiler and phlex-native.
+
+  The patched version is:
+
+  - [2.4.2](https://rubygems.org/gems/phlex/versions/2.4.2)
+
+  We have also patched the [`main`](https://github.com/yippee-fun/phlex) branch on
+  GitHub.
+
+  Phlex 2.0 to 2.3 are no longer maintained and won't get a patch. Please upgrade
+  to 2.4.2.
+
+  ### Workarounds
+
+  If you can't upgrade straight away:
+
+  - A content security policy that disallows inline scripts and event handlers
+    stops the injected script from running.
+  - Don't render user-controlled attribute values on elements inside `noscript`,
+    `comment`, `textarea`, `title` or `iframe`.
+
+  ### References
+
+  - Browser tests: `quickdraw/browser/xss.test.rb`, "attribute values in raw text
+    elements and comments"
+cvss_v3: 5.9
+unaffected_versions:
+  - "< 2.0.0.beta1"
+patched_versions:
+  - ">= 2.4.2"
+related:
+  url:
+    - https://rubygems.org/gems/phlex/versions/2.0.0.beta1
+    - https://rubygems.org/gems/phlex/versions/2.0.0.rc2
+    - https://github.com/yippee-fun/phlex/blob/9f830f9656/lib/phlex/sgml.rb#L441
+notes: |
+  Introduced in 2.0.0.beta1.

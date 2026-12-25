@@ -1,0 +1,56 @@
+---
+gem: mongoid
+cve: 2026-135227
+ghsa: v587-j2cw-qf5c
+url: https://github.com/mongodb/mongoid/security/advisories/GHSA-v587-j2cw-qf5c
+title: Mongoid hash-valued foreign key in a referenced association fabricates a persisted document of an arbitrary class
+date: 2026-11-25
+description: |
+  ### Summary
+
+  If a Hash (or Array) reaches the foreign key of a `belongs_to`, `has_one`,
+  `has_many` or `has_and_belongs_to_many` association, Mongoid builds a document
+  from it that reports `persisted?` as true, even though it was never loaded from
+  the database. The Hash can set the `_id`, the attributes, and a `_type` that
+  overrides the declared class. Calling `destroy` on that object deletes the real
+  document with that `_id`. Applications that mass-assign untrusted input into
+  foreign key fields are affected.
+
+  ### Details
+
+  `query?` in each association's `buildable.rb` only excludes `nil` and
+  `Mongoid::Document`
+  ([belongs_to/buildable.rb:60](https://github.com/mongodb/mongoid/blob/v9.1.2/lib/mongoid/association/referenced/belongs_to/buildable.rb#L60)),
+  so a Hash or Array reaches the eager-load `$lookup` branches and is passed to
+  `Factory.execute_from_db`
+  ([belongs_to/buildable.rb:29](https://github.com/mongodb/mongoid/blob/v9.1.2/lib/mongoid/association/referenced/belongs_to/buildable.rb#L29),
+  [belongs_to/buildable.rb:37](https://github.com/mongodb/mongoid/blob/v9.1.2/lib/mongoid/association/referenced/belongs_to/buildable.rb#L37))
+  with callbacks disabled. `instantiate_document`
+  ([document.rb:410](https://github.com/mongodb/mongoid/blob/v9.1.2/lib/mongoid/document.rb#L410))
+  does not mark the document as a new record, so it looks persisted. Validations
+  and callbacks are skipped. The same pattern is in the has_one, has_many and
+  HABTM builders. The Hash is also saved as-is into the foreign key field, so the
+  fabricated document reappears on every later read. An Array of non-Hash values
+  makes the association raise `ArgumentError`. The association name is not
+  assignable this way; the foreign key (`owner_id`, `*_ids`) is. Rails strong
+  parameters strip a Hash from a scalar-permitted key, so exposure needs
+  `permit!`, `to_unsafe_h`, a permitted Hash for the foreign key, or JSON passed
+  straight to `Model.new`.
+
+  ### Impact
+
+  Integrity: an attacker who can set a foreign key to a Hash can make the
+  application operate on a forged document, and calls such as `destroy`, `delete`
+  or `update` on it affect the real document with the chosen `_id`. Validations
+  and callbacks are skipped for it. It requires the application to mass-assign
+  untrusted input into foreign key fields in a way that lets a Hash through. It
+  does not expose stored data.
+cvss_v3: 8.2
+cvss_v4: 8.3
+unaffected_versions:
+  - "< 9.1.0"
+patched_versions:
+  - ">= 9.1.3"
+related:
+  url:
+    - https://www.cve.org/CVERecord?id=CVE-2026-135227
