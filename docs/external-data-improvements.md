@@ -22,6 +22,23 @@ Here are the different sources of information this repo usually uses and how to 
 - Keep distinct CVE and GHSA identifiers as separate records unless they are
   true aliases of the same condition; use `related.cve` and `related.ghsa` for
   aliases.
+### Version range verification
+
+- If advisory metadata disagrees with published gem artifacts or release notes,
+  verify the actual published gem source at both range boundaries before
+  changing the range. RubyGems sorts prereleases before the final release, so
+  verify with `Gem::Requirement`. If evidence is inconclusive, retain an
+  existing documented database range, or the published range for a new entry.
+- Enumerate every published RubyGems version, including earliest 0.x releases
+  and prereleases, and test the proposed ranges against all of them. A
+  one-sided `>= 2.18.0` also matches `3.0.0.rc1`; inspect gem archives for
+  unpatched prereleases and early stub releases, then bound or split ranges and
+  add `unaffected_versions` as needed. After changing ranges, align remediation
+  prose with the encoded ranges and name affected prereleases.
+- For a follow-up advisory with its own identifiers, link the original advisory
+  through `related.url`; keep its CVE and GHSA out of `related.cve` and
+  `related.ghsa` unless they are true aliases. Verify intermediate release notes
+  or tagged source before marking releases patched or unaffected.
 
 ## GEMS
 

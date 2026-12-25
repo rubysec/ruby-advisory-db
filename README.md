@@ -226,6 +226,7 @@ patched_versions:
 * For post-2016 advisories, use only "published" or "reserved" CVEs which are found at one of these web sites:
   * https://nvd.nist.gov/vuln/search
   * https://www.cve.org/CVERecord
+* Version range verification: see [Version range verification](https://github.com/rubysec/ruby-advisory-db/blob/master/docs/external-data-improvements.md#version-range-verification).
 * All text should be wrapped at 80 columns.
   * YAML must be indented by 2 spaces.
   * Ruby YAML does not like embedded ":" characters.
