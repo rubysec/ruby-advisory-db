@@ -1,0 +1,167 @@
+---
+gem: jwe
+ghsa: 9hgp-rr8g-x7cq
+url: https://github.com/jwt/ruby-jwe/security/advisories/GHSA-9hgp-rr8g-x7cq
+title: RSA1_5 decryption exposes a PKCS#1 v1.5 padding oracle
+date: 2026-11-26
+description: |
+  ## Patches
+
+  Fixed in `jwe` 1.1.2. RSA1_5 key decryption now uses implicit rejection: when
+  unwrapping the content encryption key fails or yields a key of the wrong length,
+  a random key of the expected length is used instead, so every invalid token
+  fails content authentication with the same `JWE::InvalidData` error.
+
+  Users who accept RSA1_5 tokens should upgrade, and should consider whether
+  RSA1_5 needs to be accepted at all.
+
+  # Padding oracle in `jwe`: RSA1_5 unwrap errors escape before content authentication
+
+  ## Report metadata
+
+  | Field | Value |
+  | --- | --- |
+  | Package | `jwe` (RubyGems, `pkg:gem/jwe`) |
+  | Repository | https://github.com/jwt/ruby-jwe |
+  | Component | `JWE::Alg::Rsa15#decrypt` |
+  | Vulnerability class | PKCS#1 v1.5 padding oracle |
+  | CWE | [CWE-203](https://cwe.mitre.org/data/definitions/203.html) |
+  | Severity (reporter assessment) | High |
+  | Verified against | `jwe` 1.1.1 and commit `608da6e5e5f7b7851d5a412925677393d3c34128` |
+  | API surface | Public documented API: `JWE.decrypt` |
+  | Affected in default configuration | No — RSA1_5 is supported but is not the encryption default; the default algorithm name was not verified |
+
+  ## Summary
+
+  For RSA1_5 key management, `JWE::Alg::Rsa15#decrypt` passes the
+  attacker-controlled encrypted content-encryption key (CEK) directly to OpenSSL's
+  PKCS#1 v1.5 private-key operation and does not replace failed unwraps with a
+  random CEK. Under pre-OpenSSL-3.2 padding semantics, malformed RSA ciphertexts
+  therefore raise a padding exception before content authentication, while
+  correctly padded CEKs paired with an invalid tag reach authentication and raise
+  `JWE::InvalidData`.
+
+  An application that passes attacker-supplied compact JWEs to `JWE.decrypt` can
+  expose this distinction through exception classes, responses, or timing.
+  Repeated queries can then provide a Bleichenbacher-style validity oracle capable
+  of recovering a captured RSA1_5 CEK and plaintext. The reported affected range
+  is `<= 1.1.1`; validation found the same defect across the published versions in
+  scope, 0.1.0 through 1.1.1.
+
+  ## Impact
+
+  An attacker able to query a recipient that decrypts RSA1_5 JWEs can recover the
+  CEK and plaintext of captured RSA1_5 ciphertexts protected by that recipient
+  key, without obtaining the private key. The same risk applies if the key is
+  reused for other PKCS#1 v1.5 ciphertexts and the application exposes the oracle.
+
+  Without this behavior, the attacker would have only public-key encryption
+  capability and could not decrypt captured messages. The new capability is
+  adaptive plaintext recovery based on the difference between RSA unwrap failure
+  and later content-authentication failure.
+
+  No CVSS vector is provided because exploitability depends on the consuming
+  application's RSA1_5 use, observable error or timing behavior, and OpenSSL
+  version. The reporter assessment is High. The full exploit was verified under
+  pre-OpenSSL-3.2 semantics; OpenSSL 3.6.2's implicit-rejection mitigation blocked
+  the tested end-to-end attack, although the gem still exposed a noisy
+  `JWE::BadCEK` versus `JWE::InvalidData` distinction. Consumers that accept only
+  OAEP ciphertexts are outside this finding.
+
+  ## Preconditions
+
+  1. A recipient passes compact JWE values from an untrusted sender to the public
+     `JWE.decrypt` API.
+  2. RSA1_5 ciphertexts are accepted under the recipient key. RSA1_5 is documented
+     as available
+     ([`README.md:97`](https://github.com/jwt/ruby-jwe/blob/608da6e5e5f7b7851d5a412925677393d3c34128/README.md#L97))
+     but is not the encryption default; the exact default and its source line were
+     not verified.
+  3. The attacker can make repeated decryption requests and distinguish unwrap
+     failure from content-authentication failure through exception class, message,
+     response status, or sufficient timing signal.
+  4. For the verified full exploit, the deployment exposes pre-OpenSSL-3.2 PKCS#1
+     v1.5 semantics. On the tested OpenSSL 3.6.2 stack, implicit rejection made
+     the remaining signal noisy enough to derail all three attempted
+     Bleichenbacher step-2a trials.
+
+  No monkey-patching or non-standard library use is required: RSA1_5 is a
+  documented algorithm and `JWE.decrypt` is a documented entry point. Selecting
+  RSA1_5 is non-default but supported, and the documentation does not warn callers
+  that they must suppress unwrap distinctions.
+
+  ## Data flow
+
+  1. **Source** — the second segment of an attacker-supplied compact JWE is
+     decoded as `enc_key` by `Serialization::Compact.decode`
+     ([`lib/jwe/serialization/compact.rb:12-18`](https://github.com/jwt/ruby-jwe/blob/608da6e5e5f7b7851d5a412925677393d3c34128/lib/jwe/serialization/compact.rb#L12-L18)).
+  2. **Propagation** — `check_alg` accepts `RSA1_5`, after which `Alg.decrypt_cek`
+     instantiates `Rsa15` and passes the decoded encrypted CEK unchanged
+     ([`lib/jwe.rb:42-47`](https://github.com/jwt/ruby-jwe/blob/608da6e5e5f7b7851d5a412925677393d3c34128/lib/jwe.rb#L42-L47),
+     [`lib/jwe/alg.rb:24-25`](https://github.com/jwt/ruby-jwe/blob/608da6e5e5f7b7851d5a412925677393d3c34128/lib/jwe/alg.rb#L24-L25)).
+  3. **Sink** — `Rsa15#decrypt` performs `key.private_decrypt(encrypted_cek)`
+     without rescue or random-CEK substitution
+     ([`lib/jwe/alg/rsa15.rb:17-18`](https://github.com/jwt/ruby-jwe/blob/608da6e5e5f7b7851d5a412925677393d3c34128/lib/jwe/alg/rsa15.rb#L17-L18)).
+  4. **Reachability** — a consumer reaches the sink through the documented
+     `JWE.decrypt(payload, key)` entry point
+     ([`README.md:26-71`](https://github.com/jwt/ruby-jwe/blob/608da6e5e5f7b7851d5a412925677393d3c34128/README.md#L26-L71)).
+     Only a successful RSA unwrap reaches content authentication
+     ([`lib/jwe.rb:47-49`](https://github.com/jwt/ruby-jwe/blob/608da6e5e5f7b7851d5a412925677393d3c34128/lib/jwe.rb#L47-L49)),
+     where invalid tags raise `JWE::InvalidData`.
+
+  ## Vulnerable code
+
+  `lib/jwe/alg/rsa15.rb`, lines 17-18 at
+  `608da6e5e5f7b7851d5a412925677393d3c34128`:
+
+  ```ruby
+  def decrypt(encrypted_cek)
+    key.private_decrypt(encrypted_cek) # Sink: RSA unwrap failure escapes
+  end
+  ```
+
+  ## Suggested remediation
+
+  Implement RSA1_5 implicit rejection in the library: begin with a
+  cryptographically random CEK of the expected length, replace it only after a
+  successful, length-valid unwrap, always continue through content authentication,
+  and expose one uniform failure.
+
+  ```ruby
+  # Illustrative pseudocode; exact project helper names are not verified.
+  cek = secure_random_bytes(expected_cek_length)
+
+  begin
+    unwrapped = key.private_decrypt(encrypted_cek)
+    cek = unwrapped if unwrapped.bytesize == expected_cek_length
+  rescue OpenSSL::PKey::PKeyError
+    # Keep the random CEK and continue to content authentication.
+  end
+
+  result = authenticate_and_decrypt_with(cek)
+  raise JWE::InvalidData unless result.authenticated?
+  result.plaintext
+  ```
+
+  Alternatively, disable RSA1_5 unless a caller explicitly opts in, while
+  retaining implicit rejection for callers that require compatibility.
+
+  Notes:
+
+  - Do not expose a CEK-length error such as `JWE::BadCEK` before content
+    authentication; selection of the real or fallback CEK and the outward failure
+    must not disclose unwrap success through error type, response, or timing.
+  - Verify the RSA exception hierarchy across every supported Ruby/OpenSSL
+    combination so all unwrap failures take the fallback path.
+  - Other key-management algorithms, including OAEP, are outside this finding; no
+    change to those paths is recommended based on the supplied evidence.
+  - Other code paths through the same RSA1_5 sink were not verified.
+
+  Suggested regression test alongside **unknown — the existing test file was not
+  identified**: submit a malformed encrypted-key segment and, separately, a
+  correctly wrapped CEK with a modified tag, then assert that both reach the same
+  externally visible authentication failure. Include supported older OpenSSL
+  semantics in the compatibility matrix so the test does not rely on OpenSSL 3.2+
+  implicit rejection.
+patched_versions:
+  - ">= 1.1.2"

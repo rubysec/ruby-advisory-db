@@ -1,0 +1,71 @@
+---
+gem: solidus_auth_devise
+ghsa: mc6q-7qq6-ghg8
+url: https://github.com/solidusio/solidus_auth_devise/security/advisories/GHSA-mc6q-7qq6-ghg8
+title: Password reset endpoints allow for account enumeration
+date: 2026-10-07
+description: |
+  ### Impact
+  Both password endpoints (`/password/recover` and `/admin/password/recover`)
+  allow for account enumeration and [Devise's paranoid
+  mode](https://github.com/heartcombo/devise/wiki/How-To:-Using-paranoid-mode,-avoid-user-enumeration-on-registerable)
+  is ignored.
+
+  ### Patches
+  `solidus_auth_devise` v2.6.1 has updated logic to account for having
+  `config.paranoid = true` to avoid account enumeration.
+
+  If you're using the storefront, you'll also need to update the
+  `UserPasswordsController` in your app, which no gem upgrade can fix. See
+  [GHSA-mhwq-2v9w-r659](https://github.com/solidusio/solidus/security/advisories/GHSA-mhwq-2v9w-r659)
+  for the change.
+
+  ### Workarounds
+  Users unable to update but wanting to use Devise's paranoid mode to avoid
+  account enumeration should consider adding the following initializers to their
+  app:
+  ```ruby
+  # If you're using solidus_backend:
+  # config/initializers/admin_password_reset_paranoid_fix.rb
+  Rails.application.config.to_prepare do
+    Spree::Admin::UserPasswordsController.class_eval do
+      def create
+        self.resource = resource_class.send_reset_password_instructions(params[resource_name])
+
+        set_flash_message(:notice, :send_instructions) if is_navigational_format?
+
+        if successfully_sent?(resource)
+          location = (spree_current_user && resource.persisted?) ? admin_user_path(resource) : admin_login_path
+          respond_with resource, location: location
+        else
+          respond_with_navigational(resource) { render :new }
+        end
+      end
+    end
+  end
+
+  # If you're still using solidus_frontend:
+  # config/initializers/password_reset_paranoid_fix.rb
+  Rails.application.config.to_prepare do
+    Spree::UserPasswordsController.class_eval do
+      def create
+        self.resource = resource_class.send_reset_password_instructions(params[resource_name])
+
+        set_flash_message(:notice, :send_instructions) if is_navigational_format?
+
+        if successfully_sent?(resource)
+          respond_with resource, location: spree.login_path
+        else
+          respond_with_navigational(resource) { render :new }
+        end
+      end
+    end
+  end
+  ```
+
+  ### Credits
+  Originally reported on HackerOne by: George Managadze
+  <georgemanagadze1@gmail.com>
+cvss_v3: 5.3
+patched_versions:
+  - ">= 2.6.1"

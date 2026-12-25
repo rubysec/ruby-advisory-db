@@ -1,0 +1,51 @@
+---
+gem: excon
+ghsa: h7w4-52vv-9xpx
+url: https://github.com/excon/excon/security/advisories/GHSA-h7w4-52vv-9xpx
+title: Non-StandardError Interrupted Persistent Connections May Leak Response Data
+date: 2026-10-29
+description: |
+  ### Summary
+
+  Non-persistent connections interrupted by non-StandardError can leave their data
+  on the socket to be read by the next response. This is a broader race in that on
+  a connection without persistent: true, an interrupt anywhere between the connect
+  and the end of the response leaves data behind on the socket.
+
+  @persistent_socket_reusable is not thread-local, so it can also cause issues
+  where when a calling socket is reset it clears the shared dirty flag.
+
+  ### Details
+
+  Occurs when a pipelined request, non-persistent connection, or threaded
+  persistent connections are interrupted by an exception outside StandardError,
+  including: Timeout.timeout { ... } with no exception class,  rack-timeout
+  (Rack::Timeout::RequestTimeoutException inherits from Exception), and
+  Sidekiq::Shutdown.
+
+  Partially mitigated by
+  https://github.com/excon/excon/security/advisories/GHSA-q58g-455p-8vw9, but it
+  left gaps around pipelining, non-persistent connections and a dirty flag that is
+  not thread-safe.
+
+  ### Impact
+
+  Data from a previous response can remain on an old socket so that the next
+  request gets this instead of it's own response.
+
+  ### Patches
+
+  Patch exists and is released in v1.10.0
+
+  ### Workarounds
+
+  Users can backport the
+  [fix](https://github.com/excon/excon/commit/283fb6b6e5bdc2ffa4b2b03061e60dd3db5bbc3e)
+  to a custom redirect follower middleware.
+cvss_v3: 4.0
+patched_versions:
+  - ">= 1.10.0"
+related:
+  url:
+    - https://github.com/excon/excon/security/advisories/GHSA-q58g-455p-8vw9
+    - https://github.com/excon/excon/commit/283fb6b6e5bdc2ffa4b2b03061e60dd3db5bbc3e

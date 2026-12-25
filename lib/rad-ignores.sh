@@ -29,6 +29,9 @@ rm -f gems/rails/CVE-2024-26143.yml
 #    GHSA-2j22-pr5w-6gq8.yml is dup.
 rm -f gems/loofah/GHSA-2j22-pr5w-6gq8.yml
 
+# Existing CVE-2017-16833 covers GHSA-662c-qr7c-c9f4.
+rm -f gems/gemirro/GHSA-662c-qr7c-c9f4.yml
+
 # Use CVE over GHSA prefix.
 # 9/23/2024, 1/19/2026: 5/25/2026: Using gems/omniauth-saml/CVE-2024-45409.yml
 rm -f gems/omniauth-saml/GHSA-cvp8-5r8g-fhvq.yml

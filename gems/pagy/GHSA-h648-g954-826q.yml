@@ -1,0 +1,93 @@
+---
+gem: pagy
+ghsa: h648-g954-826q
+url: https://github.com/ddnexus/pagy/security/advisories/GHSA-h648-g954-826q
+title: "Keynav pagination: an unvalidated page cursor is reflected unescaped by info_tag and input_nav_js (reflected XSS)"
+date: 2026-11-18
+description: |
+  ### Summary
+
+  The `keynav_js` paginator decodes the `page` request parameter
+  (base64url-encoded JSON) into internal pagination state without validation. The
+  `@last` value taken from the cursor is interpolated **without HTML escaping**
+  into the `info_tag` and `input_nav_js` helpers, so a crafted `page` parameter
+  containing an HTML string is reflected verbatim into the response — a reflected
+  cross-site scripting vector. No authentication is required: the only gate is a
+  cookie check satisfied by sending no cookie.
+
+  ### Details
+
+  **Root cause.** `Pagy::Keyset::Keynav#assign_page`
+  (`gem/lib/pagy/classes/keyset/keynav.rb`) destructures the client-supplied
+  cursor straight into pagination state, with no validation:
+
+  ```ruby
+  storage_key, @page, @last, @prior_cutoff, @page_cutoff = @options[:page]
+  ```
+
+  `@options[:page]` comes from `Pagy::KeynavJsPaginator.paginate`
+  (`gem/lib/pagy/toolbox/paginators/keynav_js.rb`), which base64url/JSON-decodes
+  the request `page` parameter via `Keyset.decode`. The only check is an equality
+  test between the request cookie and the first decoded element; sending no `pagy`
+  cookie together with a `null` storage key passes it. Nothing constrains `@last`
+  to an integer.
+
+  `@last` is then interpolated **without escaping** into:
+  - `info_tag` — `Page #{@page} of #{@last}`
+    (`gem/lib/pagy/toolbox/helpers/info_tag.rb`)
+  - `input_nav_js` — `max="#{@last}"` and the label text
+    (`gem/lib/pagy/toolbox/helpers/input_nav_js.rb`)
+
+  A string `@last` containing HTML markup is emitted into the HTML response
+  unescaped and runs in the victim's browser.
+
+  **Precondition / reachability.** The page must render `info_tag` or
+  `input_nav_js` and must **not** render `series_nav`/`series_nav_js` before them:
+  those raise on a string `@last` (`comparison of Integer with String`), so a page
+  containing them fails closed with a 500 before reaching the vulnerable helpers.
+  The bundled `keynav.ru` demo renders `series_nav` first and is therefore not
+  exploitable; an app showing only an info line and/or the input nav is.
+
+  ### Impact
+
+  Applications paginating with `pagy(:keynav_js, ...)` that render `info_tag` or
+  `input_nav_js` on the keynav page without rendering `series_nav`/`series_nav_js`
+  first. An attacker who gets a victim to open a crafted link executes arbitrary
+  script in the victim's session on the application's origin.
+
+  CWE-79 (Improper Neutralization of Input During Web Page Generation). CVSS v3.1
+  `AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N` = 6.1 (Moderate).
+
+  A related denial-of-service issue with the same root cause (unvalidated keynav
+  cursor) is reported in a separate advisory.
+
+  ### Patches
+
+  Fixed in 43.8.3.
+
+  The decoded `page` array is validated: `page` and `last` must be integers, with
+  `page` between 1 and `last`, and each cutoff must match its position. A
+  malformed array restarts the pagination from page 1, so no client-supplied
+  string reaches `info_tag` or `input_nav_js`.
+
+  The fix was reviewed and verified by @7a6163, who also reported the
+  vulnerability.
+
+  ### Workarounds
+
+  Upgrade to 43.8.3 or later. Until then, the only workaround is to replace
+  `:keynav_js` with another paginator (e.g. `:keyset` or `:countless`).
+cvss_v3: 6.1
+unaffected_versions:
+  - "< 43.0.0.a"
+patched_versions:
+  - ">= 43.8.3"
+related:
+  url:
+    - https://rubygems.org/gems/pagy/versions/43.0.0.rc1
+    - https://rubygems.org/gems/pagy/versions/43.0.0.rc2
+    - https://rubygems.org/gems/pagy/versions/43.0.0.rc3
+    - https://rubygems.org/gems/pagy/versions/43.0.0.rc4
+    - https://github.com/ddnexus/pagy/security/advisories/GHSA-v472-jp5g-c53f
+notes: |
+  RubyGems releases 43.0.0.rc1 through 43.0.0.rc4 ship the same unvalidated keynav cursor handling as 43.0.0.

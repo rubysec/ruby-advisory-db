@@ -74,6 +74,9 @@ unaffected_versions:
   - "< 43.0.0.a"
 patched_versions:
   - ">= 43.8.3"
+related:
+  url:
+    - https://github.com/ddnexus/pagy/security/advisories/GHSA-h648-g954-826q
 notes: |
   RubyGems releases 43.0.0.rc1 through 43.0.0.rc4 ship the same unvalidated
   keynav cursor handling as 43.0.0.
