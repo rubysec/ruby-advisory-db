@@ -217,6 +217,12 @@ patched_versions:
   * Keep an existing CVE-named file when one is already tracked; otherwise new
     GHSA-sourced advisories use the GHSA filename.
   * Should be equal to root `url:` field value.
+* Identifiers and duplicates
+  * Keep distinct CVE and GHSA identifiers as separate records unless they are
+    true aliases of the same condition.
+  * Use `related.cve` and `related.ghsa` for additional identifiers that alias
+    an existing record. Top-level `cve` and `ghsa` fields drive `bundler-audit`
+    matching, so do not fold a distinct identifier into `related` only.
 * For post-2016 advisories, use only "published" or "reserved" CVEs which are found at one of these web sites:
   * https://nvd.nist.gov/vuln/search
   * https://www.cve.org/CVERecord

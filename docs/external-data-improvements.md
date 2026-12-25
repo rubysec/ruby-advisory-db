@@ -19,6 +19,9 @@ Here are the different sources of information this repo usually uses and how to 
 - GHSA filenames are preferred when a GHSA is available. Keep the GHSA
   filename even when GitHub also supplies a CVE, and add any CVE-named sync
   duplicate to `lib/rad-ignores.sh`.
+- Keep distinct CVE and GHSA identifiers as separate records unless they are
+  true aliases of the same condition; use `related.cve` and `related.ghsa` for
+  aliases.
 
 ## GEMS
 
