@@ -1,0 +1,52 @@
+---
+gem: pdf-reader
+cve: 2026-159134
+ghsa: c435-jmvx-qpw9
+url: https://github.com/advisories/GHSA-c435-jmvx-qpw9
+title: Exponential CPU use in text extraction via nested form XObjects
+date: 2026-12-22
+description: |
+  `PDF::Reader::Page#text` replays a form XObject's content stream
+  every time a `Do` operator draws it, with no limit on nesting depth
+  or on the total number of form invocations. A PDF in which each
+  form draws the next form twice makes the work double per nesting
+  level. A 6,619 byte PDF with 40 levels kept `page.text` at 100% of
+  one CPU core until it was killed at 60 seconds; a control PDF of
+  the same depth that draws each form once finishes in 0.03 seconds.
+  The file has no reference cycle, so a cycle check would not catch
+  it.
+
+  Any application that extracts text from untrusted PDFs with
+  pdf-reader (upload indexers, document search, attachment previews,
+  background jobs) can have a worker held at 100% of one CPU core by
+  a single file of a few kilobytes. Memory use stays low, so memory
+  limits do not stop it, and the call raises no exception to abort
+  on.
+cvss_v3: 7.5
+cvss_v4: 8.7
+related:
+  ghsa:
+    - ch63-h7wf-rxf2
+  url:
+    - https://nvd.nist.gov/vuln/detail/CVE-2026-159134
+    - https://github.com/yob/pdf-reader/security/advisories/GHSA-ch63-h7wf-rxf2
+    - https://rubygems.org/gems/pdf-reader/versions/2.17.0
+    - https://github.com/yob/pdf-reader/pull/680
+    - https://github.com/yob/pdf-reader/commit/314e22f419df1538766b165995925eb99666d43a
+    - https://github.com/yob/pdf-reader/blob/v2.17.0/lib/pdf/reader/page_state.rb#L195-L215
+    - https://www.vulncheck.com/advisories/pdf-reader-through-2.17.0-denial-of-service-via-nested-form-xobject-fan-out
+notes: |
+  - Top-level ghsa is the global advisory GHSA-c435-jmvx-qpw9 (from
+    VulnCheck's CVE). The maintainer advisory GHSA-ch63-h7wf-rxf2 is
+    not in the global advisory database yet, so it is kept under
+    related.ghsa and related.url.
+  - cvss_v3 from GHSA and nvd.nist.gov; cvss_v4 from nvd.nist.gov
+    (VulnCheck CNA).
+  - date from GHSA-ch63-h7wf-rxf2.
+  - Not patched yet. The fix (#680, commit 314e22f, a per-page cap
+    on form XObject draws plus a nesting limit of 32) was merged to
+    main on 2026-12-22, but 2.17.0 is still the latest release on
+    https://rubygems.org/gems/pdf-reader/versions.
+  - No unaffected_versions: PageTextReceiver#invoke_xobject walks
+    form XObjects recursively as far back as the v1.0.0 tag, matching
+    the GHSA's "<= 2.17.0".
