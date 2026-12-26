@@ -51,11 +51,14 @@ description: |
   unaffected.
 cvss_v3: 3.7
 patched_versions:
+  - "~> 2.10.4"
   - ">= 3.3.1"
 related:
   url:
+    - https://rubygems.org/gems/jwt/versions/2.10.4
     - https://rubygems.org/gems/jwt/versions/3.3.1
     - https://github.com/jwt/ruby-jwt/blob/v3.3.1/CHANGELOG.md#v331-2026-11-24
+    - https://github.com/jwt/ruby-jwt/releases/tag/v2.10.4
     - https://github.com/jwt/ruby-jwt/security/advisories/GHSA-gp6v-qjfx-hrxc
 notes: |
   - No CVE from GHSA URL.
