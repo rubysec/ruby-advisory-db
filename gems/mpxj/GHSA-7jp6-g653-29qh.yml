@@ -1,0 +1,39 @@
+---
+gem: mpxj
+cve: 2026-103989
+ghsa: 7jp6-g653-29qh
+url: https://github.com/joniles/mpxj/security/advisories/GHSA-7jp6-g653-29qh
+title: Temporary Directory Information Disclosure Vulnerability
+date: 2026-08-03
+description: |
+  ### Impact
+  When MPXJ reads a P3 PRX file, a SureTrak STX file, or any schedule file which
+  has been compressed as a zip file, the temporary directory it uses to extract
+  the contents of the schedule is by default world-readable. During the brief
+  period between MPXJ extracting the schedule data and the temporary directory
+  being deleted when MPXJ has finished reading the data it contains, a local user
+  could access the contents of the schedule from this world-readable temporary
+  directory.
+
+  ### Patches
+  The problem has been fixed in MPXJ 16.6.0.
+
+  ### Workarounds
+  Options include:
+  * Do not access PRX, STX or zip-compressed schedule from untrusted sources
+  * Change the default location used when Java creates temporary directories (via
+    `java.io.tmpdir`) to a directory which is not world-readable
+
+  ### References
+  None
+cvss_v3: 3.3
+unaffected_versions:
+  - "< 7.3.0"
+patched_versions:
+  - ">= 16.6.0"
+related:
+  url:
+    - https://www.cve.org/CVERecord/SearchResults?query=CVE-2026-103989
+    - https://cveawg.mitre.org/api/cve-id/CVE-2026-103989
+notes: |
+  CVE-2026-103989 from GHSA URL; reserved but not published.

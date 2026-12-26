@@ -1,0 +1,37 @@
+---
+gem: excon
+ghsa: p548-38c8-67cr
+url: https://github.com/excon/excon/security/advisories/GHSA-p548-38c8-67cr
+title: Host, method, path, and query allow header and/or request injection via unsafe characters.
+date: 2026-11-10
+description: |
+  ### Summary
+
+  Host, method, path, and query are not checked for unsafe characters before use,
+  allowing for header and/or request injection.
+
+  ### Details
+
+  As per RFC 9110, "Field values containing CR, LF, or NUL characters are invalid
+  and dangerous". Excon already raised errors correctly when CR or LF appeared in
+  header keys or values, but not NUL nor for other sensitive locations.
+
+  Fix should centralize the check for reuse/consistency and ensure that all
+  relevant field values are checked and raise before usage.
+
+  ### Impact
+
+  Unescaped values passed to request can cause header splitting and/or new
+  requests due to "\0", "\n", and/or "\r".
+
+  ### Patches
+
+  Patch exists and is released in v1.12.0
+
+  ### Workarounds
+
+  Users can backport the
+  [fixes](https://github.com/excon/excon/commit/005cc84d05e7b1af00e393a42e7c47caeb892d1a).
+cvss_v3: 5.3
+patched_versions:
+  - ">= 1.12.0"

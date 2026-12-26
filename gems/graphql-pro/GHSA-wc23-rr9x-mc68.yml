@@ -1,0 +1,19 @@
+---
+gem: graphql-pro
+ghsa: wc23-rr9x-mc68
+url: https://github.com/rmosolgo/graphql-ruby/security/advisories/GHSA-wc23-rr9x-mc68
+title: AblySubscriptions webhook handler vulnerabilities
+date: 2026-10-30
+description: |
+  GraphQL-Pro's handler for Ably webhooks had several vulnerabilities, including
+  non-constant-time string comparison, parsing payloads before verification, and
+  leaking names of application-defined constants.
+unaffected_versions:
+  - "< 1.9.0"
+patched_versions:
+  - ">= 1.30.5"
+related:
+  url:
+    - https://github.com/rmosolgo/graphql-ruby/blob/master/CHANGELOG-pro.md
+notes: |
+  AblySubscriptions was introduced in 1.9.0.

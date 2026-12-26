@@ -1,0 +1,110 @@
+---
+gem: graphiti
+ghsa: 5hvw-9x27-hvfh
+url: https://github.com/graphiti-api/graphiti/security/advisories/GHSA-5hvw-9x27-hvfh
+title: "Incomplete fix for CVE-2026-33286 / GHSA-3m5v-4xp5-gjg2: arbitrary method dispatch still reachable via `ResourceProxy#destroy`"
+date: 2026-10-30
+description: |
+  ### Summary
+
+  The fix shipped in **v1.10.2** (`ddb5ad2b`) does not fully remediate
+  CVE-2026-33286. It adds a relationship-name allowlist to `RequestValidator`,
+  which closes the reported `create`/`update` paths, but it does not change the
+  vulnerable sink. `Graphiti::Util::ValidationResponse#all_valid?` still calls
+  `model.send(name)` with relationship names taken directly from the request
+  document.
+
+  `ResourceProxy#destroy` never invokes `RequestValidator`, and
+  `RequestValidator::Validator#validate` declines to run when the outer params
+  hash has no top-level `:data` key — a condition that `Deserializer`'s supported
+  `:_jsonapi` unwrap produces. The result is that the original root cause remains
+  reachable from the same unauthenticated JSON:API write boundary, on the `delete`
+  endpoint class that the advisory explicitly lists as affected. Later releases
+  **v1.13.6** and **v2.2.3** validate documents wrapped in `:_jsonapi`; the
+  `destroy` request calls the model method on 1.13.5 and 2.2.2, and raises
+  `Graphiti::Errors::InvalidRequest` on 1.13.6 and 2.2.3.
+
+  ### Details
+
+  ### The sink is unchanged by the fix
+
+  `lib/graphiti/util/validation_response.rb:55-80`
+
+  ```ruby
+  def all_valid?(model, deserialized_params)
+    deserialized_params.each_pair do |name, payload|
+      ...
+      related_object = model.send(name)                                    # :72
+      if valid_object?(related_object)
+        checks << all_valid?(related_object, payload[:relationships] || {})  # recursion
+      end
+    end
+  end
+  ```
+
+  `name` is a hash key from the attacker-supplied `relationships` member. It is
+  never checked against the resource's configured sideloads, and the method
+  recurses onto whatever each call returns.
+
+  ### What the fix actually guards
+
+  `ddb5ad2b` adds 7 lines to `lib/graphiti/request_validators/validator.rb`:
+
+  ```ruby
+  def process_relationships(resource, relationships, payload_path)
+    relationships.each_key do |name|
+      unless resource.class.sideload(name.to_sym)
+        @errors.add(full_key, :invalid_relationship, message: "is not a valid relationship")
+      end
+    end
+    ...
+  ```
+
+  This is an input guard at one entry point, not a fix at the dangerous operation.
+  Any write path that does not reach `process_relationships` is unprotected.
+
+  ### Two gaps that combine
+
+  `validate` returns early when params have no top-level `:data`, while
+  `Deserializer` unwraps `:_jsonapi`. `destroy` then validates without the
+  relationship allowlist running, so attacker-controlled relationship names
+  reach `all_valid?`.
+
+  ### Impact
+
+  Same class as the original advisory, reached through the `delete` endpoint it
+  already lists:
+
+  - **Integrity / availability.** Any zero-arg public method on the model instance
+    can be invoked. Via the `class` pivot, zero-arg public class methods are
+    reachable; on an ActiveRecord model that includes destructive operations such
+    as `delete_all` / `destroy_all`.
+  - The targeted record is deleted as part of the same request.
+  - No authentication is required beyond whatever guards the write endpoint,
+    matching the advisory's `PR:N`.
+
+  Constraints, stated plainly:
+
+  - `send(name)` passes **no arguments**, so only zero-arg methods are reachable.
+  - **No confidentiality channel.** The value returned by `model.send(name)` is
+    consumed by validation and discarded; `destroy` renders `@data`, which `to_a`
+    sets to the model, not the dispatched return value. The advisory's `C:N`
+    remains correct. Side effects, not data exfiltration.
+
+  The original CVE's vector is
+  `CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:H` (9.1); this follow-up uses
+  `AC:H` and scores 7.4.
+cvss_v3: 7.4
+unaffected_versions:
+  - "< 1.10.2"
+patched_versions:
+  - "~> 1.13, >= 1.13.6"
+  - ">= 2.2.3"
+related:
+  url:
+    - https://github.com/graphiti-api/graphiti/security/advisories/GHSA-3m5v-4xp5-gjg2
+    - https://github.com/graphiti-api/graphiti/releases/tag/v1.13.6
+    - https://github.com/graphiti-api/graphiti/releases/tag/v2.2.3
+notes: |
+  Incomplete fix for CVE-2026-33286 / GHSA-3m5v-4xp5-gjg2. The advisory lists no
+  fixed release, but 1.13.6 and 2.2.3 validate documents wrapped in `_jsonapi`.

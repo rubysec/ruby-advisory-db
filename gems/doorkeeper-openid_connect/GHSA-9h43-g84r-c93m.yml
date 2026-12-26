@@ -142,3 +142,6 @@ unaffected_versions:
   - "< 1.9.0"
 patched_versions:
   - ">= 2.0.0"
+related:
+  url:
+    - https://github.com/doorkeeper-gem/doorkeeper-openid_connect/security/advisories/GHSA-8r7r-wh7x-27ff

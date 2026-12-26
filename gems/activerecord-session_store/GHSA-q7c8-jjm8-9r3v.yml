@@ -1,0 +1,39 @@
+---
+gem: activerecord-session_store
+ghsa: q7c8-jjm8-9r3v
+url: https://github.com/rails/activerecord-session_store/security/advisories/GHSA-q7c8-jjm8-9r3v
+title: Possible restoration of destroyed sessions in activerecord-session_store
+date: 2026-10-28
+description: |
+  ### Impact
+  `ActionDispatch::Session::ActiveRecordStore` can restore a session after it has
+  been destroyed. When a request loads a session and a concurrent request destroys
+  it, either by calling `reset_session` (for example, on logout) or by deleting
+  the session record on the server, the first request writes the session back when
+  it completes. Because `write_session` looks the record up again and finds none,
+  it creates a new record under a new session ID, saves the destroyed session's
+  data into it, and returns the new ID in `Set-Cookie`. `write_session` saves
+  every loaded session, whether or not it changed, so any request that loads the
+  session during the logout or revocation can trigger this.
+
+  As a result, logout and server-side session revocation may not end a session. An
+  attacker holding a stolen session cookie may be able to keep a request in flight
+  across the victim's logout or a revocation and receive a new, valid session ID
+  carrying the original session data.
+
+  This was fixed in 2.3.0 but not previously identified as a security
+  vulnerability.
+
+  ### Releases
+  The fixed releases are available at the normal locations.
+
+  ### Workarounds
+  Upgrade to activerecord-session_store 2.3.0 or later. Version 2.3.0 requires
+  Rails 7.1 or later.
+
+  ### Credit
+  This issue was responsibly reported by Hackerone researcher
+  [alipman88](https://hackerone.com/alipman88).
+cvss_v3: 4.2
+patched_versions:
+  - ">= 2.3.0"

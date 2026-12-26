@@ -1,0 +1,47 @@
+---
+gem: solidus_auth_devise
+ghsa: rh39-fwpv-f2q4
+url: https://github.com/solidusio/solidus_auth_devise/security/advisories/GHSA-rh39-fwpv-f2q4
+title: Admin password reset endpoints allow for account enumeration
+date: 2026-11-05
+description: |
+  ### Impact
+
+  The admin password recovery endpoint redirect a signed-in user to the found
+  user's admin page when the email exists and to the admin login page when it
+  doesn't. Any signed-in storefront customer can read the Location header, so with
+  Devise paranoid mode on they can enumerate accounts and learn each account's
+  user ID.
+
+  ### Patches
+
+  `solidus_auth_devise` v2.6.2 has updated logic to account check the current
+  user's permissions rather than simply the presence of a current user.
+
+  ### Workarounds
+
+  If you cannot update, consider adding the following initializer to your app:
+
+  ```ruby
+  Rails.application.config.to_prepare do
+    Spree::Admin::UserPasswordsController.class_eval do
+      def create
+        self.resource = resource_class.send_reset_password_instructions(params[resource_name])
+
+        set_flash_message(:notice, :send_instructions) if is_navigational_format?
+
+        if successfully_sent?(resource)
+          location = (resource.persisted? && can?(:admin, Spree.user_class)) ? admin_user_path(resource) : admin_login_path
+          respond_with resource, location: location
+        else
+          respond_with_navigational(resource) { render :new }
+        end
+      end
+    end
+  end
+  ```
+cvss_v3: 4.3
+unaffected_versions:
+  - "< 2.2.0"
+patched_versions:
+  - ">= 2.6.2"

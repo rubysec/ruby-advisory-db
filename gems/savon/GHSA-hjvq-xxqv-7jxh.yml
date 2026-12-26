@@ -1,0 +1,111 @@
+---
+gem: savon
+ghsa: hjvq-xxqv-7jxh
+url: https://github.com/savonrb/savon/security/advisories/GHSA-hjvq-xxqv-7jxh
+title: Savon::Model reserved-name guard omits inherited class/public_send; WSDL operation named 'class' triggers recursion DoS
+date: 2026-11-06
+description: |
+  ## Summary
+
+  Savon::Model dynamically generates instance and class methods named after the
+  SOAP operations advertised by a WSDL document. A guard in
+  `Savon::Model#operation_method_name` (lib/savon/model.rb) rejects operation
+  names that collide with the mixin's own methods plus a short hard-coded list
+  (`client`, `global`, `raise_initialization_error!`). That guard does not reserve
+  the inherited `Object#class` or `Kernel#public_send` methods that every
+  generated instance method dereferences. A WSDL advertising an operation named
+  `class` therefore passes the guard, defines a method that shadows
+  `Object#class`, and turns each generated instance operation into unbounded
+  self-recursion that raises `SystemStackError`, disabling the model's entire SOAP
+  client surface. No authentication is required; the attacker only needs to
+  influence the WSDL operation names the model loads.
+
+  ## Root Cause
+
+  The security invariant is that no generated operation method may shadow a method
+  that the generated method bodies themselves rely on. Each instance operation
+  body is:
+
+  ```ruby
+  def define_instance_operation(method_name)
+    instance_operation_module.define_method(method_name) do |locals = {}|
+      self.class.public_send(method_name, locals)   # depends on Object#class and Kernel#public_send
+    end
+  end
+  ```
+
+  The guard that is supposed to enforce the invariant only considers
+  Savon::Model's own methods and three explicit accessors:
+
+  ```ruby
+  def operation_method_name(operation)
+    method_name = StringUtils.snakecase(operation.to_s).to_sym
+    reserved_methods = Model.instance_methods(false) + Model.private_instance_methods(false) +
+                       %i[client global raise_initialization_error!]
+    raise ArgumentError, "... conflicts with reserved Savon::Model method ..." if reserved_methods.include?(method_name)
+    method_name
+  end
+  ```
+
+  The reserved set never contains the inherited `:class` or `:public_send`. When
+  an operation name normalizes to `:class`, the generated instance method is
+  defined in a module that is included ahead of `Object` in the ancestor chain, so
+  `self.class` inside the body dispatches back into the generated method instead
+  of `Object#class`, producing infinite recursion. The sibling collision
+  `public_send` breaks every instance body's dispatch call for the same reason.
+
+  ## Impact
+
+  Prerequisites: the application uses the documented `Savon::Model` mixin and
+  loads operations from a WSDL whose operation names the attacker can influence
+  (for example a remote or third-party WSDL, or a service description an attacker
+  can register). No authentication, special configuration, or user interaction is
+  required, and the operation set is normally loaded automatically via
+  `all_operations`.
+
+  Demonstrated capability: a single operation named `class` causes every generated
+  instance operation on the model to raise `SystemStackError` when invoked,
+  because each body begins with `self.class`. This is a complete availability loss
+  for the model's SOAP client surface within the hosting process. A plausible
+  secondary effect is that reflective calls such as `ModelClass.class` become
+  unintended outbound SOAP dispatches rather than returning the class object; this
+  follows directly from the method shadowing and is noted as plausible, not
+  observed as an external exploit.
+
+  ## Affected Versions
+
+  Savon `0.9.8` through `2.17.5` is affected. Upgrade to **2.18.0** or
+  **2.18.1**, which extend the reserved-name guard to inherited methods. The
+  published **3.0.0.rc1** and **3.0.0.rc2** release candidates also lack the
+  guard and are affected.
+
+  ## Suggested Fix
+
+  Enforce the invariant that a generated operation name may not shadow any method
+  the generated bodies depend on. In `operation_method_name`, extend the reserved
+  set beyond Savon::Model's own methods to also reject names that collide with the
+  inherited methods the generated instance and class bodies dereference, at
+  minimum `:class` and `:public_send`, and defensively `:send` and `:__send__`. A
+  more robust approach validates the candidate name against the actual receiver's
+  ancestor method table (for example via `respond_to?` or `method_defined?`
+  against the target module and its ancestors) rather than only Savon::Model's own
+  methods, so future body dependencies are covered automatically. As an interim
+  mitigation without a code change, deployments can validate or allowlist WSDL
+  operation names before loading them into a model, rejecting reserved Ruby object
+  method names such as `class` and `public_send`.
+
+  Reported by zx (GitHub: @manus-pi).
+cvss_v3: 5.9
+unaffected_versions:
+  - "< 0.9.8"
+patched_versions:
+  - ">= 2.18.0, < 3.0.0.rc1"
+related:
+  url:
+    - https://rubygems.org/gems/savon/versions/2.18.0
+    - https://rubygems.org/gems/savon/versions/3.0.0.rc1
+    - https://rubygems.org/gems/savon/versions/3.0.0.rc2
+    - https://github.com/savonrb/savon/security/advisories/GHSA-x99v-rwvj-g9p5
+notes: |
+  3.0.0.rc1 and 3.0.0.rc2 predate the reserved-method guard; patched range is
+  bounded until a fixed 3.x release is available.

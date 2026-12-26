@@ -1,0 +1,35 @@
+---
+gem: icalendar
+ghsa: 73xg-gp6q-pw5j
+url: https://github.com/icalendar/icalendar/security/advisories/GHSA-73xg-gp6q-pw5j
+title: icalendar parser recurses once per BEGIN line with no depth limit (stack-overflow DoS)
+date: 2026-09-25
+description: |
+  ## Summary
+
+  `Icalendar::Calendar.parse` recurses once for every `BEGIN:` line in the input,
+  with no limit on nesting depth. A small `.ics` string with a few thousand nested
+  components exhausts the Ruby call stack and raises `SystemStackError`. Because
+  `SystemStackError` is not a `StandardError`, the usual `rescue => e` around a
+  parse does not catch it, so the error escapes past application error handling
+  and aborts the request.
+
+  ## Impact
+
+  `Parser#parse_component` (`lib/icalendar/parser.rb`) calls itself for each
+  `BEGIN:` it reads, including unknown component names via `add_custom_component`,
+  and nothing caps the depth. An attacker who can hand a calendar to a caller of
+  the parser (an uploaded invite, a subscribed feed, an inbound mail attachment)
+  can make one modest request raise inside `parse`.
+
+  `SystemStackError` inherits directly from `Exception`, not `StandardError`, so a
+  caller that guards the parse with `begin ... rescue => e` will not catch it and
+  the exception propagates, failing the request. Repeated requests are a cheap way
+  to keep tripping it.
+
+  This is an availability issue only: it is a recoverable per-request exception,
+  not memory corruption, and it affects applications that parse untrusted `.ics`
+  without their own size or nesting limit. A depth limit in `parse_component`
+  (raising a normal `ParseError` past a sane bound) would close it.
+patched_versions:
+  - ">= 2.12.5"

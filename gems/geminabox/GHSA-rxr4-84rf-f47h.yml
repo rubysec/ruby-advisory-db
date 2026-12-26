@@ -1,0 +1,85 @@
+---
+gem: geminabox
+ghsa: rxr4-84rf-f47h
+url: https://github.com/geminabox/geminabox/security/advisories/GHSA-rxr4-84rf-f47h
+title: Unsanitised gem name on upload allows file writes outside the gems directory
+date: 2026-09-27
+description: |
+  ## Summary
+
+  geminabox builds the storage path for an uploaded gem from the name inside the
+  gem's own spec, without validating it. A gem whose name contains `../` is
+  written outside the gems directory. With the default configuration no
+  authentication is needed: the shipped `config.ru` runs the server without
+  authentication, and uploads are enabled by default.
+
+  Affected from 0.10.0 onward; fixed in **4.0.1** and **3.1.1**.
+
+  ## Details
+
+  `IncomingGem#get_name` builds the filename from `spec.name`, and `dest_filename`
+  joins it onto `File.join(Geminabox.data, "gems", name)`. `GemStore#atomic_write`
+  then moves the upload there with `File.rename`. `spec.name` comes from inside
+  the uploaded `.gem`, and RubyGems does not validate a spec when it reads one.
+  The only check, `IncomingGem#valid?`, confirmed that `spec`, `spec.name` and
+  `spec.version` were present and never called `spec.validate`.
+
+  Both upload endpoints are affected: `POST /api/v1/gems` (used by `gem push`) and
+  `POST /upload` (used by the web form and `gem inabox`).
+
+  ## Impact
+
+  Anyone who can upload can create any file named `*-<version>.gem` that the
+  server process has permission to write, in any existing directory on the same
+  filesystem as the data directory. Adding `overwrite=true` to the request also
+  replaces existing files, whatever `allow_replace` is set to. The written file is
+  always a valid gem, not arbitrary bytes. That is still enough to poison a
+  Bundler or vendor gem cache on the same filesystem, so that a later `bundle
+  install` runs the attacker's code. Elsewhere the effect is creating, overwriting
+  or clobbering `.gem` files. The replacement check also reads the outside path
+  (`Digest::SHA1.file(gem.dest_filename)`) before writing.
+
+  Limits: the final path component always ends in `-<version>.gem`, the target
+  directory must already exist (`File.rename` does not create one), and it must be
+  on the same filesystem as `Geminabox.data`, or the rename fails with `EXDEV`.
+
+  ## Patches
+
+  4.0.1 and 3.1.1 reject any upload whose gem name does not match RubyGems' own
+  name rule (`Gem::Specification::VALID_NAME_PATTERN`) or whose resulting filename
+  is not a bare filename. Such uploads get `400 Cannot process gem` before any
+  filesystem path is touched.
+
+  Both also add a containment check to gem downloads and `DELETE /gems/*.gem`
+  (#770). Those handlers also built paths from the request, but
+  `Rack::Protection::PathTraversal`, which Sinatra enables by default, already
+  blocked traversal there, so default deployments were not exposed through them.
+
+  **3.1.1** carries the same fixes for the 3.x line, plus the same containment
+  check for the RubyGems proxy's file handling, which 4.0 removed. Users on older
+  versions should upgrade to 3.1.1 or 4.0.1.
+
+  ## Workarounds
+
+  - If the server does not need to accept uploads, set `Geminabox.allow_upload =
+    false`.
+  - Otherwise, require authentication for `POST /upload` and `POST /api/v1/gems`
+    so that only trusted clients can upload, for example with `Rack::Auth::Basic`
+    in `config.ru` or in a reverse proxy.
+  - Running geminabox as a user that can only write inside its data directory
+    limits which paths an upload can reach.
+
+  ## Credit
+
+  Thanks to @NotAFlightRisk for finding and reporting this privately, and for a
+  clear report with a working proof of concept and a careful account of its
+  limits.
+unaffected_versions:
+  - "< 0.10.0"
+patched_versions:
+  - ">= 3.1.1, < 4.0.0"
+  - ">= 4.0.1"
+related:
+  url:
+    - https://rubygems.org/gems/geminabox/versions/0.9.0
+    - https://rubygems.org/gems/geminabox/versions/0.10.0
