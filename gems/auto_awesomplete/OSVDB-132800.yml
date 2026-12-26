@@ -8,10 +8,15 @@ description: |
   auto_awesomplete Gem for Ruby contains a flaw that is triggered
   when handling the 'params[:default_class_name]' option. This
   allows users to search any object of all given ActiveRecord classes.
-notes: "Never patched"
+patched_versions:
+  - ">= 0.1.0"
+notes: |
+  Fixed in 0.1.0: default adapter no longer constantizes
+  options[:default_class_name].
 related:
   url:
-    - https://www.openwall.com/lists/oss-security/2016/01/11/2
+    - https://github.com/Tab10id/auto_awesomplete/commit/4bc89b3f629960e0d8b6e3c503a06f60c56f2691
     - https://github.com/Tab10id/auto_awesomplete/issues/2
     - https://github.com/rubysec/ruby-advisory-db/issues/224
     - https://github.com/rubysec/ruby-advisory-db/pull/227
+    - https://rubygems.org/gems/auto_awesomplete/versions/0.1.0
