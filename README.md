@@ -223,9 +223,8 @@ patched_versions:
   * Use `related.cve` and `related.ghsa` for additional identifiers that alias
     an existing record. Top-level `cve` and `ghsa` fields drive `bundler-audit`
     matching, so do not fold a distinct identifier into `related` only.
-* For post-2016 advisories, use only "published" or "reserved" CVEs which are found at one of these web sites:
-  * https://nvd.nist.gov/vuln/search
-  * https://www.cve.org/CVERecord
+* CVE verification: see [CVE verification](https://github.com/rubysec/ruby-advisory-db/blob/master/docs/external-data-improvements.md#cve-verification).
+* Version range verification: see [Version range verification](https://github.com/rubysec/ruby-advisory-db/blob/master/docs/external-data-improvements.md#version-range-verification).
 * All text should be wrapped at 80 columns.
   * YAML must be indented by 2 spaces.
   * Ruby YAML does not like embedded ":" characters.
