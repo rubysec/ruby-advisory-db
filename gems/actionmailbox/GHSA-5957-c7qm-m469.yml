@@ -57,6 +57,8 @@ related:
     - https://github.com/rails/rails/commit/c3a295c5c22266e8ec4d0e664e6923a299235e7a
     - https://github.com/rails/rails/commit/4aa2ec66822bc4eb8b341a0608f1c90a3e371a34
     - https://github.com/rails/rails/security/advisories/GHSA-5957-c7qm-m469
+    - https://cveawg.mitre.org/api/cve-id/CVE-2026-126068
+    - https://www.cve.org/CVERecord?id=CVE-2026-126068
 notes: |
-  - No CVE.
+  - CVE-2026-126068 verified via CVE Services; PUBLISHED.
   - cvss_v3 from GHSA
