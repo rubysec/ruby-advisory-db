@@ -34,8 +34,26 @@ if defined?(RSpec::Core::RakeTask)
 end
 
 desc "Sync GitHub RubyGem Advisories into this project"
-task :sync_github_advisories, [:gem_name] do |_, args|
+task :sync_github_advisories, [:url_file, :gem_name] do |_, args|
   require_relative "lib/github_advisory_sync"
-  GitHub::GitHubAdvisorySync.sync(gem_name: args[:gem_name])
+
+  advisory_urls = nil
+
+  if args[:url_file]
+    url_file = args[:url_file]
+
+    abort "File not found: #{url_file}" unless File.file?(url_file)
+
+    advisory_urls = File.readlines(url_file, chomp: true)
+                        .map(&:strip)
+                        .reject { |line| line.empty? || line.start_with?('#') }
+                        .uniq
+  end
+
+  GitHub::GitHubAdvisorySync.sync(
+    gem_name: args[:gem_name],
+    advisory_urls: advisory_urls
+  )
+
   sh "bash lib/rad-ignores.sh"
 end
