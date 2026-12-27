@@ -1,0 +1,32 @@
+---
+gem: herb
+ghsa: 6jg4-2m63-p9xr
+url: https://github.com/marcoroth/herb/security/advisories/GHSA-6jg4-2m63-p9xr
+title: The `Herb::Engine` JavaScript escaper allows XSS inside template literals
+date: 2026-12-02
+description: |
+  ## Summary
+
+  Herb's JavaScript-context escaper does not escape backticks or `$`. An
+  attacker-controlled ERB value interpolated inside a JavaScript template
+  literal in a `<script>` element can therefore break out of the literal or
+  run a `${...}` expression.
+
+  ## Impact
+
+  An attacker who controls a value rendered inside a JavaScript template
+  literal in an affected template can execute JavaScript in the context of
+  the rendered page.
+cvss_v4: 2.3
+unaffected_versions:
+  - "< 0.7.0"
+patched_versions:
+  - ">= 0.11.3"
+related:
+  url:
+    - https://rubygems.org/gems/herb/versions/0.11.3
+    - https://github.com/marcoroth/herb/releases/tag/v0.11.3
+    - https://github.com/marcoroth/herb/security/advisories/GHSA-6jg4-2m63-p9xr
+notes: |
+  - No CVE from GHSA URL.
+  - cvss_v4 from GHSA URL.
