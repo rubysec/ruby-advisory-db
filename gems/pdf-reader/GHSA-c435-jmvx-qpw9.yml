@@ -24,13 +24,16 @@ description: |
   on.
 cvss_v3: 7.5
 cvss_v4: 8.7
+patched_versions:
+  - ">= 2.18.0"
 related:
   ghsa:
     - ch63-h7wf-rxf2
   url:
     - https://nvd.nist.gov/vuln/detail/CVE-2026-159134
     - https://github.com/yob/pdf-reader/security/advisories/GHSA-ch63-h7wf-rxf2
-    - https://rubygems.org/gems/pdf-reader/versions/2.17.0
+    - https://rubygems.org/gems/pdf-reader/versions/2.18.0
+    - https://github.com/yob/pdf-reader/blob/v2.18.0/CHANGELOG
     - https://github.com/yob/pdf-reader/pull/680
     - https://github.com/yob/pdf-reader/commit/314e22f419df1538766b165995925eb99666d43a
     - https://github.com/yob/pdf-reader/blob/v2.17.0/lib/pdf/reader/page_state.rb#L195-L215
@@ -43,10 +46,8 @@ notes: |
   - cvss_v3 from GHSA and nvd.nist.gov; cvss_v4 from nvd.nist.gov
     (VulnCheck CNA).
   - date from GHSA-ch63-h7wf-rxf2.
-  - Not patched yet. The fix (#680, commit 314e22f, a per-page cap
-    on form XObject draws plus a nesting limit of 32) was merged to
-    main on 2026-12-22, but 2.17.0 is still the latest release on
-    https://rubygems.org/gems/pdf-reader/versions.
+  - Fixed in 2.18.0 by #680 (commit 314e22f), which adds a per-page
+    cap on form XObject draws plus a nesting limit of 32.
   - No unaffected_versions: PageTextReceiver#invoke_xobject walks
     form XObjects recursively as far back as the v1.0.0 tag, matching
     the GHSA's "<= 2.17.0".
