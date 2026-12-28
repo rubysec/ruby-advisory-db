@@ -1,0 +1,64 @@
+---
+gem: gemirro
+ghsa: 662c-qr7c-c9f4
+url: https://github.com/PierreRambaud/gemirro/security/advisories/GHSA-662c-qr7c-c9f4
+title: Stored XSS through gem homepage metadata on the gem detail page
+date: 2026-10-24
+description: |
+  ### Summary
+
+  The gem detail page (/gem/:gemname) renders a gem's `homepage` metadata as
+  a link without checking its URL scheme or HTML-escaping it. A gem whose
+  homepage is `javascript:...` therefore puts a script link on the mirror's
+  public page, and the script runs in the mirror's origin when a visitor
+  clicks the author name (stored XSS).
+
+  Affects gemirro 0.7.0 through 2.0.0; fixed in 3.0.1.
+
+  ### Impact
+
+  Stored cross-site scripting (CWE-79).
+
+  Anyone who runs a gemirro instance with the web UI exposed is affected. An
+  attacker who can get a gem with a malicious `homepage` into the mirror,
+  either by publishing it on a configured upstream source (which any visitor
+  can then make the mirror fetch, with the default `fetch_gem` setting) or by
+  placing it in the mirror directly, can run JavaScript in the mirror's origin
+  in the browser of any user who opens the gem's page and clicks the author
+  link. Exploitation requires that user interaction.
+
+  Workarounds for versions before 3.0.1:
+
+    - Set `fetch_gem false` so the mirror only serves gems you index
+      yourself, and/or restrict access to the web UI.
+
+  About the severity score:
+
+  I gave you AC:L (6.1) last time, on the assumption
+  that anyone can publish such a gem on rubygems.org. I haven't checked
+  whether rubygems.org accepts it, and gem build rejects a homepage that isn't
+  http(s). If rubygems.org rejects it too, the attack needs a custom upstream
+  or write access to the mirror. In that case
+    CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:C/C:L/I:L/A:N
+  (4.7, still Medium) is the fairer score.
+
+  The scratchpad had been wiped since last time, so I rebuilt the 3.0.1 gem
+  from your working tree. It's at
+    /tmp/claude-1000/-home-got-projects-ruby-gemirro/8389c0df-4add-4c9c-8d35-4c4ef12ad856/scratchpad/gemirro-3.0.1.gem,
+  and its sha256 is now
+    fdf4f472cabae87d29176ef60f0c7e012799cf743fde391f59cbfbf06bc70c6c
+  because the package timestamps changed. Push this file, or run
+  gem build again yourself after you commit.
+cvss_v3: 6.1
+unaffected_versions:
+  - "< 0.7.0"
+patched_versions:
+  - ">= 3.0.1"
+related:
+  url:
+    - https://rubygems.org/gems/gemirro/versions/3.0.1
+    - https://github.com/PierreRambaud/gemirro/compare/v3.0.0...v3.0.1
+    - https://github.com/PierreRambaud/gemirro/security/advisories/GHSA-662c-qr7c-c9f4
+notes: |
+  - No CVE from GHSA URL.
+  - cvss_v3 from GHSA URL.
