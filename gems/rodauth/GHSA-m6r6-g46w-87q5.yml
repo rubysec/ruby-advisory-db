@@ -1,0 +1,40 @@
+---
+gem: rodauth
+ghsa: m6r6-g46w-87q5
+url: https://github.com/jeremyevans/rodauth/security/advisories/GHSA-m6r6-g46w-87q5
+title: webauthn_user_verification 'required' isn't checked on the server
+date: 2026-12-28
+description: |
+  ### Summary
+
+  In an app with `webauthn_user_verification 'required'`, someone who has a
+  user's security key but not its PIN can still use it. With `webauthn_login`
+  and an account without a password, that's a full login. Apps that don't set
+  it to `'required'` aren't affected.
+
+  ### Impact
+
+  Someone who finds, borrows or steals a user's security key can use it
+  without the PIN. If the account has no password, that logs them in as the
+  user. Only apps that set `webauthn_user_verification 'required'` are
+  affected.
+cvss_v3: 6.1
+unaffected_versions:
+  - "< 2.0.0"
+patched_versions:
+  - ">= 2.53.0"
+related:
+  url:
+    - https://rubygems.org/gems/rodauth/versions/2.53.0
+    - https://rodauth.jeremyevans.net/rdoc/files/doc/release_notes/2_53_0_txt.html
+    - https://github.com/jeremyevans/rodauth/security/advisories/GHSA-m6r6-g46w-87q5
+    - https://github.com/jeremyevans/rodauth/commit/1bcc3c20ac48bab5d9e68a2fd5b60fb8d80d23fc
+    - https://github.com/jeremyevans/rodauth/commit/f9c5273a6918e330ba0da5c3072c64f633eecdfd
+notes: |
+  - No CVE in advisory.
+  - cvss_v3 from GHSA URL.
+  - Not yet in the global GitHub Advisory Database.
+  - GHSA range is ">= 2.0.0, <= 2.52.1" (the webauthn feature was
+    added in 2.0.0), with no patched version listed. The CHANGELOG
+    for 2.53.0 (2026-12-28) names this GHSA, and fixes 1bcc3c2 and
+    f9c5273 are in the 2.53.0 tag and not in 2.52.1.

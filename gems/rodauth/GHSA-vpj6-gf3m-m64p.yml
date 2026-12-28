@@ -1,0 +1,57 @@
+---
+gem: rodauth
+ghsa: vpj6-gf3m-m64p
+url: https://github.com/jeremyevans/rodauth/security/advisories/GHSA-vpj6-gf3m-m64p
+title: WebAuthn assertion replay still possible with client-held sessions
+  after GHSA-jv3v-q542-9c26 fix (sign count 0)
+date: 2026-11-30
+description: |
+  ## Summary
+
+  The fix for GHSA-jv3v-q542-9c26 (0c83a8d6) binds the authentication
+  challenge to the session: it stores the challenge HMAC and a timestamp in
+  the session and removes them after a successful auth. With client-held
+  sessions (Roda's default `sessions` plugin, RodaSessionMiddleware, or the
+  `jwt` feature), removing those values only changes the cookie or token sent
+  back in the response. If an attacker resends the recorded request together
+  with its original cookie or JWT, the old session still contains the HMAC and
+  timestamp, so `webauthn_credential_challenge_hmac_match?` passes. The
+  `sign_count`/`last_use` compare-and-swap in
+  `valid_webauthn_credential_auth?` re-reads the row on every request, which
+  blocks concurrent replays but not sequential ones when the sign count is 0.
+
+  The original advisory suggested, as an option, "record used challenges until
+  they expire". That part was not adopted, and it is what would close this
+  gap.
+
+  ## Impact
+
+  An attacker who obtains a complete successful WebAuthn authentication
+  request, including its session cookie or JWT, can replay it within
+  `webauthn_authentication_seconds`. Possible sources of such a request are
+  request logs that include headers, a TLS-terminating proxy, a compromised
+  client, or a stolen cookie. A replay of a `webauthn_login` request yields a
+  full login. A replay of a `webauthn_auth` request bypasses the second
+  factor. The attack requires a client-held session store and an authenticator
+  that reports sign count 0, which includes synced passkeys.
+unaffected_versions:
+  - "< 2.51.0"
+patched_versions:
+  - ">= 2.52.0"
+related:
+  url:
+    - https://rubygems.org/gems/rodauth/versions/2.52.0
+    - https://rodauth.jeremyevans.net/rdoc/files/doc/release_notes/2_52_0_txt.html
+    - https://github.com/jeremyevans/rodauth/security/advisories/GHSA-vpj6-gf3m-m64p
+    - https://github.com/jeremyevans/rodauth/commit/5274424d5a94510ad0ec93aa6cb4a7b9eb6735b8
+    - https://github.com/jeremyevans/rodauth/security/advisories/GHSA-jv3v-q542-9c26
+notes: |
+  - No CVE in advisory.
+  - No CVSS score in the GHSA (severity medium).
+  - Not yet in the global GitHub Advisory Database.
+  - GHSA range is "= 2.51.0", the release with the incomplete
+    GHSA-jv3v-q542-9c26 fix; earlier releases are covered by
+    GHSA-jv3v-q542-9c26 itself. No patched version is listed. Fix
+    5274424 ("Disallow webauthn authentication if challenge was
+    created before last use", 2026-11-30) is in the 2.52.0 tag and
+    not in 2.51.0, and the 2.52.0 CHANGELOG lists it.
