@@ -1,0 +1,47 @@
+---
+gem: rubyzip
+ghsa: 9xw7-rf29-fwjf
+url: https://github.com/rubyzip/rubyzip/security/advisories/GHSA-9xw7-rf29-fwjf
+title: Overlapping central directory entries bypass validate_entry_sizes
+  (55 KB archive expands to 1 GiB)
+date: 2026-12-27
+description: |
+  With `Zip.validate_entry_sizes = true` (the default), rubyzip checks
+  each entry against its own declared size, but did not check that
+  central directory entries point at distinct local headers. A crafted
+  archive with one small compressed entry and many central directory
+  entries that all point at the same local header offset is inflated
+  once per entry, both by `Zip::File#read` / `Entry#get_input_stream`
+  and by `Entry#extract`.
+
+  In the report, a 54,981 byte archive with 1,000 such entries, each
+  honestly declaring 1 MiB, expanded to 1,048,576,000 bytes (about
+  19,000:1). Larger entry counts exhaust memory or disk. Because every
+  entry declares a modest size, a caller that follows the README and
+  checks `entry.size` before reading is not protected in aggregate.
+
+  This is a different issue from GHSA-fmhr-2h97-2qjq (one entry that
+  declares a fake small size, fixed in 3.9.0) and GHSA-8r6w-687c-6m4x
+  (extra field copies allocated when the archive is opened).
+
+  rubyzip 3.10.0 rejects archives whose entries' local headers or data
+  overlap, raising `Zip::Error`.
+cvss_v3: 7.5
+patched_versions:
+  - ">= 3.10.0"
+related:
+  url:
+    - https://rubygems.org/gems/rubyzip/versions/3.10.0
+    - https://github.com/rubyzip/rubyzip/security/advisories/GHSA-9xw7-rf29-fwjf
+    - https://github.com/rubyzip/rubyzip/commit/b1ea91526c9192c16708547c73b2805dca2f6b18
+    - https://github.com/rubyzip/rubyzip/blob/v3.10.0/Changelog.md
+    - https://github.com/rubyzip/rubyzip/security/advisories/GHSA-fmhr-2h97-2qjq
+    - https://github.com/rubyzip/rubyzip/security/advisories/GHSA-8r6w-687c-6m4x
+notes: |
+  - No CVE in advisory.
+  - cvss_v3 from GHSA URL.
+  - Not yet in the global GitHub Advisory Database.
+  - Fix b1ea915 ("Reject archives with overlapping local entries",
+    2026-12-27) is in the v3.10.0 tag and not in v3.9.0.
+  - GHSA range is "<= 3.9.0"; no published prerelease sorts between
+    3.9.0 and 3.10.0.

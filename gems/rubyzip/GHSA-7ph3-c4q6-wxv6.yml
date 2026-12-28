@@ -1,0 +1,52 @@
+---
+gem: rubyzip
+ghsa: 7ph3-c4q6-wxv6
+url: https://github.com/rubyzip/rubyzip/security/advisories/GHSA-7ph3-c4q6-wxv6
+title: Local file header vs central directory mismatches in Zip::File#read,
+  get_input_stream and extract_all
+date: 2026-12-27
+description: |
+  `Zip::File` parses the central directory when an archive is opened,
+  but `Zip::InputStream` only used the central directory entry as a
+  fallback for streamed (bit 3) entries. Otherwise it trusted the local
+  file header and did not verify the CRC-32 of unencrypted entries.
+  Found by differential fuzzing against Python `zipfile` and Go
+  `archive/zip`, this gives two interpretation conflicts:
+
+  1. Size mismatch: rubyzip reads past the central directory's size,
+     so arbitrary bytes can be appended to an entry (an entry that
+     other parsers read as 0 bytes can have any content in rubyzip).
+     `extract` / `extract_all` raise `Zip::EntrySizeError`, but left
+     the oversized file on disk.
+  2. Compression method mismatch: with method 8 (deflate) in the local
+     header and method 0 (stored) in the central directory, other
+     parsers return the raw deflated bytes while rubyzip inflates them,
+     including in the default `extract_all`.
+
+  An archive that is inspected or scanned with one parser can therefore
+  give different content when it is read with rubyzip.
+
+  rubyzip 3.10.0 never reads an entry's data past its compressed size,
+  uses the central directory sizes and compression method when reading
+  through `Zip::File` (raising `Zip::InvalidEntryError` on a mismatch),
+  checks every entry's CRC-32 and removes partly written files when
+  extraction fails.
+cvss_v3: 3.7
+patched_versions:
+  - ">= 3.10.0"
+related:
+  url:
+    - https://rubygems.org/gems/rubyzip/versions/3.10.0
+    - https://github.com/rubyzip/rubyzip/security/advisories/GHSA-7ph3-c4q6-wxv6
+    - https://github.com/rubyzip/rubyzip/commit/e5b15cff033a522fd67f77e74c7415d27f451959
+    - https://github.com/rubyzip/rubyzip/commit/3664509b1c1f5f50f469e9ce2fbb25d2a6042317
+    - https://github.com/rubyzip/rubyzip/blob/v3.10.0/Changelog.md
+notes: |
+  - No CVE in advisory.
+  - cvss_v3 from GHSA URL.
+  - Not yet in the global GitHub Advisory Database.
+  - GHSA range is "<=3.9.0".
+  - Fixes e5b15cf ("Never read an entry's data past its compressed
+    size") and 3664509 ("Read entries as the central directory
+    describes them, and check CRCs"), both 2026-12-27, are in the
+    v3.10.0 tag and not in v3.9.0.
