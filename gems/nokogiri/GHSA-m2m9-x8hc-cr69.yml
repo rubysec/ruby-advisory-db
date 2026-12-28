@@ -1,5 +1,6 @@
 ---
 gem: nokogiri
+platform: jruby
 ghsa: m2m9-x8hc-cr69
 url: https://github.com/sparklemotion/nokogiri/security/advisories/GHSA-m2m9-x8hc-cr69
 title: Unbounded entity expansion on JRuby in `XML::SAX::Parser`,
