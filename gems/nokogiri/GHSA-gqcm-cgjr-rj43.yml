@@ -1,0 +1,61 @@
+---
+gem: nokogiri
+ghsa: gqcm-cgjr-rj43
+url: https://github.com/sparklemotion/nokogiri/security/advisories/GHSA-gqcm-cgjr-rj43
+title: Excessive memory use in `Nokogiri::HTML5` when parsing unclosed
+  formatting elements
+date: 2026-12-24
+description: |
+  ### Summary
+
+  The HTML5 parser clones unclosed formatting elements, such as `<b>` and
+  `<font>`, with all their attributes, into later blocks, as the HTML standard
+  requires. The `max_tree_depth` and `max_attributes` limits do not bound the
+  total size of these clones, so memory use could grow with the square of the
+  input size. For example, 8 kilobytes of HTML used 400 megabytes of memory.
+  An application that parses untrusted HTML with `Nokogiri::HTML5`, or with a
+  library that uses it, such as Loofah, `rails-html-sanitizer` or Sanitize,
+  could be made to run out of memory.
+
+  Nokogiri 1.19.8 raises `ArgumentError` when the clones use more than 32 MiB
+  plus 128 bytes for each byte of input. Setting `max_tree_depth: -1` removes
+  this limit as well as the tree depth limit.
+
+  Only the CRuby implementation is affected; JRuby is not affected. JRuby does
+  not implement `Nokogiri::HTML5`.
+
+  ### Severity
+
+  The Nokogiri maintainers have evaluated this as high severity (CVSS 7.5,
+  `CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H`). An attacker who controls
+  HTML that an application parses with the HTML5 parser can exhaust the memory
+  of the process. The default parse options are affected. Confidentiality and
+  integrity are not affected.
+
+  ### Mitigation
+
+  Upgrade to Nokogiri 1.19.8 or later.
+
+  If you cannot upgrade, limit the length of untrusted HTML before parsing it.
+  In our tests, 2,000 bytes used about 28 megabytes and 4,000 bytes used about
+  104 megabytes. Lower values of `max_tree_depth` and `max_attributes` do not
+  prevent the problem.
+
+  ### Credit
+
+  This issue was responsibly reported by Mercury-Redstone Research
+  (@mercury-redstone-research), and independently by Anthropic OSS Scanner
+  (ANT-2026-QXAU49KP).
+cvss_v3: 7.5
+unaffected_versions:
+  - "< 1.12.0"
+patched_versions:
+  - ">= 1.19.8"
+related:
+  url:
+    - https://rubygems.org/gems/nokogiri/versions/1.19.8
+    - https://nokogiri.org/CHANGELOG.html#v1198-2026-12-23
+    - https://github.com/sparklemotion/nokogiri/security/advisories/GHSA-gqcm-cgjr-rj43
+notes: |
+  - No CVE from GHSA URL.
+  - cvss_v3 from GHSA URL.

@@ -1,0 +1,49 @@
+---
+platform: jruby
+gem: nokogiri
+ghsa: 6hw9-9f4r-6qjx
+url: https://github.com/sparklemotion/nokogiri/security/advisories/GHSA-6hw9-9f4r-6qjx
+title: Unbounded entity expansion on JRuby in `XML::Document.parse`
+date: 2026-12-24
+description: |
+  ### Summary
+
+  `Nokogiri::XML::Document.parse` (and `Nokogiri::XML()`, which calls it) did
+  not limit the size of entity expansion on JRuby. A small document with
+  nested internal entities could use enough CPU and memory to cause a denial
+  of service. For example, a 14,158-byte document expanded to 200,000,000
+  characters of text. The default parse options are affected.
+
+  Nokogiri 1.19.8 applies the amplification limit that libxml2 applies on
+  CRuby, and reports the fatal error `Maximum entity amplification factor
+  exceeded` when a document exceeds it.
+
+  Only the JRuby implementation is affected; CRuby is not affected.
+
+  ### Severity
+
+  The Nokogiri maintainers have evaluated this as high severity (CVSS 7.5,
+  `CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H`). An attacker who can submit
+  XML to an application that parses it with `Nokogiri::XML::Document.parse` on
+  JRuby can exhaust CPU and memory.
+
+  ### Mitigation
+
+  Upgrade to Nokogiri 1.19.8 or later.
+
+  If you cannot upgrade, reject untrusted documents that contain a document
+  type declaration (`<!DOCTYPE`) before parsing them.
+  No parse option prevents the expansion in earlier versions.
+cvss_v3: 7.5
+patched_versions:
+  - ">= 1.19.8"
+related:
+  ghsa:
+    - m2m9-x8hc-cr69
+  url:
+    - https://rubygems.org/gems/nokogiri/versions/1.19.8
+    - https://nokogiri.org/CHANGELOG.html#v1198-2026-12-23
+    - https://github.com/sparklemotion/nokogiri/security/advisories/GHSA-6hw9-9f4r-6qjx
+notes: |
+  - No CVE from GHSA URL.
+  - cvss_v3 from GHSA URL.
