@@ -1,0 +1,39 @@
+---
+gem: pdf-reader
+ghsa: gw54-prvv-3882
+url: https://github.com/yob/pdf-reader/security/advisories/GHSA-gw54-prvv-3882
+title: A stream whose Length or Filter refers to itself overflows the
+  stack (denial of service)
+date: 2026-12-25
+description: |
+  If a stream's `/Length` or `/Filter` is an indirect reference to the
+  stream object itself, pdf-reader never finishes loading the object.
+  Parser#stream resolves the reference through ObjectHash, which parses
+  the same object again, because the object is only cached once
+  parsing is done and nothing tracks that it is already being loaded.
+
+  `Page#text` on a 440 byte file raises SystemStackError after a
+  fraction of a second. SystemStackError is not a StandardError, so a
+  plain `rescue` or `rescue PDF::Reader::MalformedPDFError` does not
+  catch it, and a program that reads PDFs from users can have its
+  worker process killed instead of reporting a malformed file.
+
+  There is no memory corruption and no data is exposed. The fix
+  tracks references that are being loaded and raises
+  MalformedPDFError when one is requested again, which also covers
+  longer cycles and recursive object-stream references.
+patched_versions:
+  - ">= 2.18.0"
+related:
+  url:
+    - https://rubygems.org/gems/pdf-reader/versions/2.18.0
+    - https://github.com/yob/pdf-reader/security/advisories/GHSA-gw54-prvv-3882
+    - https://github.com/yob/pdf-reader/pull/691
+    - https://github.com/yob/pdf-reader/commit/c1befbcea41d5bcd0d0ab8f87e9e890f70107cc0
+    - https://github.com/yob/pdf-reader/blob/v2.18.0/CHANGELOG
+notes: |
+  - No CVE from GHSA URL.
+  - No CVSS score in the GHSA (severity medium).
+  - Not yet in the global GitHub Advisory Database.
+  - Fix #691 (commit c1befbc) was merged on 2026-12-25. It is in
+    the v2.18.0 tag and not in v2.17.0.

@@ -1,0 +1,38 @@
+---
+gem: pdf-reader
+ghsa: 8pfq-4m37-x9h7
+url: https://github.com/yob/pdf-reader/security/advisories/GHSA-8pfq-4m37-x9h7
+title: Small PDFs can exhaust memory through PNG predictor rows
+date: 2026-12-26
+description: |
+  The PNG predictor in PDF::Reader::Filter::Depredict kept every
+  decoded row in an Array and joined them at the end. A FlateDecode
+  stream with `/Predictor 12 /Columns 1` turns its decompressed data
+  into millions of one-byte rows, and each row is a separate Ruby
+  object. The XRef stream is decoded while PDF::Reader.new opens the
+  file, so no page has to be read.
+
+  In the maintainer's report, a 16,607 byte PDF reached about 752 MiB
+  RSS on 2.17.0, while the same data decoded as a single row used
+  about 331 MiB. Any service that opens untrusted PDFs can have its
+  memory exhausted.
+
+  The fix appends each row to one output String instead of keeping
+  an Array of rows.
+cvss_v3: 7.5
+patched_versions:
+  - ">= 2.18.0"
+related:
+  url:
+    - https://rubygems.org/gems/pdf-reader/versions/2.18.0
+    - https://github.com/yob/pdf-reader/security/advisories/GHSA-8pfq-4m37-x9h7
+    - https://github.com/yob/pdf-reader/pull/701
+    - https://github.com/yob/pdf-reader/commit/40863d32eaf599ed60cb6ea31b83ef8d1e3bf7d5
+    - https://github.com/yob/pdf-reader/blob/v2.18.0/CHANGELOG
+notes: |
+  - No CVE from GHSA URL.
+  - cvss_v3 from GHSA URL.
+  - Not yet in the global GitHub Advisory Database.
+  - Fix #701 (commit 40863d3) was merged on 2026-12-26. It is in
+    the v2.18.0 tag and not in v2.17.0, where png_depredict still
+    starts from `unfiltered = []`.
