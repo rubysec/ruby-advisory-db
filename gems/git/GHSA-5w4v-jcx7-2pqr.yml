@@ -1,0 +1,79 @@
+---
+gem: git
+ghsa: 5w4v-jcx7-2pqr
+url: https://github.com/ruby-git/ruby-git/security/advisories/GHSA-5w4v-jcx7-2pqr
+title: Argument injection through non-String operands and Array grep patterns
+date: 2026-12-28
+description: |
+  ### Summary
+
+  The git gem rejects an operand that starts with `-`, so that a value from
+  the caller cannot reach the `git` command line as an option. From v5.0.0,
+  that check tested only String values. A `Pathname` or `Symbol` that starts
+  with `-` passed the check, and git read the value as an option.
+
+  Separately, `Git::Repository#grep` and `Git::Object#grep` passed an Array
+  pattern to `git grep` unchanged, so any element of the Array could be an
+  option.
+
+  An application is affected only if it passes untrusted input to the gem as a
+  `Pathname`, a `Symbol`, or an Array grep pattern. A String that starts with
+  `-` raised an error before the fix and still does.
+
+  ### Impact
+
+  An attacker who controls a value that the application passes as a `Pathname`
+  or `Symbol` can add options to the git command the application runs. Testing
+  confirmed two results. The attacker can write or overwrite a file at a path
+  of their choice, through `show` with `--output=`. The attacker can discard
+  uncommitted work, through `reset` with `--hard`.
+
+  An attacker who controls an Array grep pattern can add `git grep` options.
+  When the application also calls `grep` with `object: []`, the attacker can
+  run a program as the user the application runs as. Without `object: []`, git
+  rejects the option that runs a program.
+
+  ### Patches
+
+  Versions 6.1.2 and 5.7.4 fix both problems.
+
+  - The operand check tests the text that the gem sends to git, whatever the
+    type of the value.
+  - An Array grep pattern may contain only `-e` followed by a pattern,
+    `--and`, `--or`, `--not`, `(` and `)`. An Array pattern must contain at
+    least one `-e` and may not end with `-e` or contain `nil`. Any other Array
+    raises `ArgumentError`.
+
+  Three calls behave differently after the upgrade. A negative Integer operand
+  raises `ArgumentError`. An Array grep pattern that carried other `git grep`
+  options, such as `-F`, raises `ArgumentError`. `repo.grep('')` matches every
+  line.
+
+  The v4.x series never had the leading-dash check, so v4.x passes any value
+  that starts with a dash to git, a String included. v4.x is out of support
+  and receives no fix.
+
+  ### Workarounds
+
+  For an application that cannot upgrade:
+
+  - Convert untrusted values to a String before passing them to the gem, for
+    example with `to_s`. The existing check rejects a String that starts with
+    `-`.
+
+  - Do not build an Array grep pattern from untrusted input.
+    Pass a String pattern.
+cvss_v3: 8.1
+unaffected_versions:
+  - "< 5.0.0"
+patched_versions:
+  - "~> 5.7.4"
+  - ">= 6.1.2"
+related:
+  url:
+    - https://rubygems.org/gems/git/versions/6.1.2
+    - https://github.com/ruby-git/ruby-git/compare/v6.1.1...v6.1.2
+    - https://github.com/ruby-git/ruby-git/security/advisories/GHSA-5w4v-jcx7-2pqr
+notes: |
+  - No CVE from GHSA URL.
+  - cvss_v3 from GHSA URL.
