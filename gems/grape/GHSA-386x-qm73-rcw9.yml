@@ -1,0 +1,57 @@
+---
+gem: grape
+ghsa: 386x-qm73-rcw9
+url: https://github.com/ruby-grape/grape/security/advisories/GHSA-386x-qm73-rcw9
+title: A mounted API loses the authentication it declares through an
+  overridden DSL method that calls super
+date: 2026-12-22
+description: |
+  ### Summary
+
+  An API can define one of Grape's DSL methods itself, such as `http_basic` or
+  `before`, and call `super`. What that call declares is missing when the API
+  is mounted in another API. An access control declared this way protects the
+  API when it is served directly, and is skipped on every mount of it.
+
+  The same happens with a method that is added to `Grape::API::Instance`, as a
+  gem that extends the DSL does, after the API was defined.
+
+  This is conditional. An application is affected only if an API declares its
+  access control in one of these two ways, and is then mounted in an API that
+  does not declare that control itself.
+
+  ### Impact
+
+  An unauthenticated client reaches routes of the mounted API that its access
+  control should protect.
+
+  An application is not affected if the API calls the DSL method without
+  overriding it, or if the API that mounts it declares the control above the
+  `mount` line.
+
+  Other declarations are lost in the same way. A route declared through an
+  overridden `get` answers 404 on a mount.
+cvss_v3: 7.4
+unaffected_versions:
+  - "< 1.2.0"
+patched_versions:
+  - "~> 3.3.9"
+  - "~> 4.0.5"
+  - "~> 4.1.4"
+  - "~> 4.2.5"
+  - ">= 4.3.1"
+related:
+  url:
+    - https://github.com/ruby-grape/grape/security/advisories/GHSA-386x-qm73-rcw9
+    - https://github.com/ruby-grape/grape/blob/v4.3.1/CHANGELOG.md
+    - https://github.com/ruby-grape/grape/blob/v4.3.1/UPGRADING.md
+notes: |
+  - No CVE in the GHSA.
+  - cvss_v3 from GHSA.
+  - Not yet in the global GitHub Advisory Database.
+  - GHSA ranges: ">= 1.2.0, < 3.3.9", ">= 4.0.0, < 4.0.5",
+    ">= 4.1.0, < 4.1.4", ">= 4.2.0, < 4.2.5", ">= 4.3.0, < 4.3.1".
+    The GHSA states 1.1.0 is not affected because APIs became
+    remountable in 1.2.0.
+  - The GHSA CHANGELOG entry is first present in v3.3.9, v4.0.5,
+    v4.1.4, v4.2.5 and v4.3.1.

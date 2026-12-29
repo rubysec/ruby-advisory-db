@@ -1,0 +1,68 @@
+---
+gem: grape
+ghsa: 5xm8-8cc5-hhjg
+url: https://github.com/ruby-grape/grape/security/advisories/GHSA-5xm8-8cc5-hhjg
+title: Authentication declared from configuration is skipped when an API is
+  served directly or subclassed
+date: 2026-12-17
+description: |
+  ## Summary
+
+  An API loses an access control that it declares with an argument read from
+  `configuration`, or inside a `mounted` or `given` block, when it is served
+  as the Rack app itself. An API that subclasses one with such declarations
+  loses them too. That covers `http_basic` and other `auth` declarations,
+  middleware added with `use`, and the other declarations listed under
+  Affected Patterns. An unauthenticated client then reaches the protected
+  routes.
+
+  This is conditional. An application is affected only if its APIs declare
+  `http_basic`, `auth`, `use` or another access control from `configuration`,
+  or inside a `mounted` or `given` block, and are served directly or
+  subclassed. An application whose access control is a `before` callback, or a
+  declaration with literal arguments, outside any `mounted` or `given` block,
+  is not affected.
+
+  ### Workarounds
+
+  - Declare authentication directly, with literal arguments, outside any
+    `mounted` or `given` block.
+  - Mount the API in another one with `mount API, with: { ... }` and serve
+    that one. This does not restore what a superclass declares.
+  - Do not rely on a superclass's declarations that read `configuration`, or
+    that sit in a `mounted` or `given` block. Repeat them in the subclass.
+
+  ### Impact
+
+  An application is affected only if it uses one of these patterns for
+  authentication or another access control. Where it does, an unauthenticated
+  client reaches the protected routes.
+cvss_v3: 9.1
+unaffected_versions:
+  - "< 1.2.4"
+patched_versions:
+  - "~> 3.3.6"
+  - "~> 4.0.2"
+  - ">= 4.1.1"
+related:
+  url:
+    - https://github.com/ruby-grape/grape/security/advisories/GHSA-5xm8-8cc5-hhjg
+    - https://github.com/ruby-grape/grape/pull/3162
+    - https://github.com/ruby-grape/grape/pull/3176
+    - https://github.com/ruby-grape/grape/pull/3161
+    - https://github.com/ruby-grape/grape/pull/3175
+    - https://github.com/ruby-grape/grape/pull/3168
+    - https://github.com/ruby-grape/grape/pull/3174
+    - https://github.com/ruby-grape/grape/pull/3173
+    - https://github.com/ruby-grape/grape/blob/v4.2.0/UPGRADING.md
+notes: |
+  - No CVE in the GHSA.
+  - cvss_v3 from GHSA (maintainer score; replaces the reporter's 7.4).
+  - Not yet in the global GitHub Advisory Database.
+  - GHSA ranges: ">= 1.2.4, < 3.3.6", ">= 4.0.0, < 4.0.2",
+    ">= 4.1.0, < 4.1.1"; 4.2.0 also has the fix. The GHSA states
+    1.2.4 introduced lazy `configuration` reads and 1.2.3 is not
+    affected.
+  - Fix commits: ac0b9a6 (#3176) first in v3.3.6, d84a555 (#3175)
+    first in v4.0.2, f3c3292 (#3174) first in v4.1.1, 444fd8d (#3173)
+    first in v4.2.0.
