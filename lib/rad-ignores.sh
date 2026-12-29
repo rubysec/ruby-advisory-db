@@ -386,3 +386,6 @@ rm -f \
 
 # 12/22/2026: GHSA-7657-w9xm-phj4: Duplicate of developer advisory.
 rm -f gems/faye-websocket/CVE-2026-150129.yml
+
+# 12/28/2026: Use gems/gemirro/CVE-2017-16833.yml instead of new GHSA-662c-qr7c-c9f4 advisory.
+rm -f gems/gemirro/GHSA-662c-qr7c-c9f4.yml
