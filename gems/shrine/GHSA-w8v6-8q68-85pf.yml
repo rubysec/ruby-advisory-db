@@ -1,0 +1,49 @@
+---
+gem: shrine
+ghsa: w8v6-8q68-85pf
+url: https://github.com/shrinerb/shrine/security/advisories/GHSA-w8v6-8q68-85pf
+title: download_endpoint without secret_key serves any file from any registered
+  storage, with a client-chosen Content-Type
+date: 2026-12-04
+description: |
+  The `download_endpoint` plugin encodes the file reference
+  `{id, storage, metadata}` as base64 JSON in the URL path. Unless the
+  application sets `secret_key` (optional, documented only under
+  "Expiring download urls"), the endpoint trusts that blob as-is.
+  Anyone who can reach the endpoint can therefore build a URL for any
+  object id in any storage registered on the uploader, including
+  storages the application never issues download URLs for, and also
+  choose the response `Content-Type` and filename through the
+  `metadata` field. Responses are `inline` by default with no
+  `X-Content-Type-Options: nosniff`.
+
+  Up to 2.6.1 the endpoint enforced the required `:storages` option.
+  `secret_key` was only added in 3.7.0, so 2.7.0 to 3.6.x had no way to
+  prevent this; on 3.7.0 and later it is opt-in.
+
+  Reading a file needs its id, which is 32 random hex characters by
+  default, so it needs a leaked id or a predictable custom location.
+  Applications that set `secret_key` on 3.7.0 or later are not
+  affected.
+
+  3.12.0 requires the `:secret_key` option and always signs download
+  URLs, and adds `X-Content-Type-Options: nosniff` to file responses.
+cvss_v3: 4.8
+unaffected_versions:
+  - "< 2.7.0"
+patched_versions:
+  - ">= 3.12.0"
+related:
+  url:
+    - https://github.com/shrinerb/shrine/security/advisories/GHSA-w8v6-8q68-85pf
+    - https://github.com/shrinerb/shrine/commit/0b73b6ae75a903ea14a07103526595434f9cf3c1
+    - https://github.com/shrinerb/shrine/blob/v3.12.0/CHANGELOG.md
+notes: |
+  - No CVE in the GHSA.
+  - cvss_v3 from GHSA.
+  - Not yet in the global GitHub Advisory Database.
+  - GHSA range: ">= 2.7.0, < 3.12.0". In v2.6.1 the endpoint requires
+    `:storages`, halts with 403 for other storages (`allow_storage!`),
+    and sets Content-Type from the id's extension, not from client
+    metadata.
+  - Fix commit 0b73b6ae is in v3.12.0 and not in v3.11.1.

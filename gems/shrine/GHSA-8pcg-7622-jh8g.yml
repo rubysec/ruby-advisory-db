@@ -1,0 +1,48 @@
+---
+gem: shrine
+ghsa: 8pcg-7622-jh8g
+url: https://github.com/shrinerb/shrine/security/advisories/GHSA-8pcg-7622-jh8g
+title: remote_url plugin fetches attacker-supplied URLs that resolve to internal
+  addresses (SSRF), and attaches the response
+date: 2026-12-04
+description: |
+  The `remote_url` plugin adds a `<name>_remote_url=` model writer whose
+  purpose is to accept a URL from a form and download it server-side.
+  The default downloader passes that URL straight to `Down.download`
+  with only a `max_size` limit. Neither Shrine nor Down restricts the
+  destination: loopback, private and link-local addresses are fetched,
+  redirects to them are followed, and the response body becomes the
+  cached attachment, which the submitter can then read back. Any user
+  who can submit the field can make the application server request
+  internal services and read their responses (full-read SSRF). This is
+  the same issue CarrierWave fixed as CVE-2021-21288.
+
+  Depending on the deployment this can expose internal admin endpoints,
+  unauthenticated internal APIs, and cloud metadata services that answer
+  plain GET requests (for example AWS IMDSv1).
+
+  Affected are applications that load `remote_url` and expose the
+  writer to users who should not have the server's network position,
+  without an egress filter or a custom `:downloader`.
+
+  In 3.12.0 the plugin refuses URLs and redirects resolving to private
+  IP addresses by passing `allow_private: false` to the downloader,
+  which can be disabled with `allow_private: true`. Custom downloaders
+  now need to accept the `:allow_private` keyword argument.
+cvss_v3: 4.3
+patched_versions:
+  - ">= 3.12.0"
+related:
+  url:
+    - https://github.com/shrinerb/shrine/security/advisories/GHSA-8pcg-7622-jh8g
+    - https://github.com/shrinerb/shrine/commit/b4cac6fab4e9ede3175397c8a212e30134a99265
+    - https://github.com/shrinerb/shrine/blob/v3.12.0/CHANGELOG.md
+notes: |
+  - No CVE in the GHSA.
+  - cvss_v3 from GHSA.
+  - Not yet in the global GitHub Advisory Database.
+  - GHSA range: ">= 0.9.0, < 3.12.0". 0.9.0 is the first shrine
+    release and already ships lib/shrine/plugins/remote_url.rb, so every
+    release before 3.12.0 is affected.
+  - Fix commit b4cac6fa is in v3.12.0 and not in v3.11.1
+    (`allow_private` is absent from remote_url.rb there).

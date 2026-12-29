@@ -1,0 +1,50 @@
+---
+gem: shrine
+ghsa: v6vc-5f2v-5rj8
+url: https://github.com/shrinerb/shrine/security/advisories/GHSA-v6vc-5f2v-5rj8
+title: 'Submitted cached-file reference reaches FileSystem move/delete: "." moves
+  the whole cache, and remove_invalid deletes other users'' cached files'
+date: 2026-12-04
+description: |
+  Shrine lets a form submit an already-cached file as JSON
+  (`{"id", "storage", "metadata"}`). The only check is that `storage`
+  is the cache; the id is not tied to the submitter. Two documented
+  configurations then perform destructive operations on whatever the
+  id names:
+
+  1. With FileSystem storage and the documented
+     `upload_options store: { move: true }`, the id "." (or "") passes
+     `FileSystem#path` containment because it resolves to the storage
+     directory itself. Promotion then moves the entire cache directory
+     into the store as the submitter's attachment. Every other user's
+     pending upload disappears and their promotion fails.
+
+  2. With the `remove_invalid` plugin, a submitter who knows another
+     user's cached id can assign it with metadata that fails validation
+     (e.g. a huge `size`). `remove_invalid` then deletes that file,
+     i.e. another user's pending upload.
+
+  Only cache (not-yet-promoted) files are affected. (1) needs FileSystem
+  for both storages and `move: true`. (2) needs the victim's cached id,
+  which is 128-bit random and normally shown only to the uploader, so
+  it requires a leak.
+
+  3.12.0 rejects ids resolving to the storage directory itself, refuses
+  to move or delete directories, stops cleaning empty directories at
+  the storage directory, and makes `remove_invalid` only delete invalid
+  files uploaded by the attacher (cached files assigned from data are
+  just deassigned).
+cvss_v3: 4.2
+patched_versions:
+  - ">= 3.12.0"
+related:
+  url:
+    - https://github.com/shrinerb/shrine/security/advisories/GHSA-v6vc-5f2v-5rj8
+    - https://github.com/shrinerb/shrine/commit/2d1f8becc20eede20fcf7aeed6bb199311da96e4
+    - https://github.com/shrinerb/shrine/blob/v3.12.0/CHANGELOG.md
+notes: |
+  - No CVE in the GHSA.
+  - cvss_v3 from GHSA.
+  - Not yet in the global GitHub Advisory Database.
+  - GHSA range: "< 3.12.0".
+  - Fix commit 2d1f8bec is in v3.12.0 and not in v3.11.1.

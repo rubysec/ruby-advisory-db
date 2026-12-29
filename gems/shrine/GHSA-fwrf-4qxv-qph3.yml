@@ -1,0 +1,57 @@
+---
+gem: shrine
+ghsa: fwrf-4qxv-qph3
+url: https://github.com/shrinerb/shrine/security/advisories/GHSA-fwrf-4qxv-qph3
+title: 'shrine derivation_endpoint: options read from an unsigned GET body bypass
+  the URL signature'
+date: 2026-12-06
+description: |
+  `Shrine::DerivationEndpoint#handle_request` checks the HMAC over
+  `path_info` and the raw `request.query_string`. It then reads
+  `expires_at`, `type`, `disposition`, `filename` and `version` from
+  `request.params`. In Rack that is `GET.merge(POST)`, and `POST` parses
+  an `application/x-www-form-urlencoded` body on any method, GET
+  included. So a client holding one signed derivation URL can send it
+  unchanged, so the signature still matches, with a GET body that
+  overrides those values.
+
+  - Expiry: an expired URL keeps working (`expires_at` in the body).
+    This affects every app using `expires_in`, with any storage.
+  - Overwrite (`upload: true` + FileSystem): `version` goes unchecked
+    into the derivative's upload location. `version=k/../../<stored id>`
+    resolves to another stored file inside the storage directory, so
+    the containment check added to `FileSystem#path` in 3.8.0 passes.
+    The derivative is generated and written over that file.
+  - Read (same configuration): once the intermediate directory exists,
+    the same request serves that file's original bytes.
+
+  The target's id must appear in a URL the attacker can see. On S3-like
+  storages the key is literal, so `version` only changes the cache
+  location there; the expiry bypass still applies. Before 3.8.0
+  `FileSystem#path` had no containment check; the report reconstructs
+  (without running a pre-3.8.0 release) that on 3.3.0 to 3.7.1 in the
+  same configuration the path can leave the storage directory.
+
+  The fix reads URL options only from the signed query string, and
+  returns 400 when the `version` URL param contains a path separator.
+cvss_v3: 8.6
+unaffected_versions:
+  - "< 2.15.0"
+patched_versions:
+  - ">= 3.12.1"
+related:
+  url:
+    - https://github.com/shrinerb/shrine/security/advisories/GHSA-fwrf-4qxv-qph3
+    - https://github.com/shrinerb/shrine/commit/06ea6c8c6b71d3fd9dcd2baa507400896f69985c
+    - https://github.com/shrinerb/shrine/blob/v3.12.1/CHANGELOG.md
+notes: |
+  - No CVE in the GHSA.
+  - cvss_v3 from GHSA (scored for `upload: true` with FileSystem
+    derivative storage; the GHSA gives 5.3 for the default
+    configuration, expiry bypass only).
+  - Not yet in the global GitHub Advisory Database.
+  - GHSA range: ">= 2.15.0, < 3.12.1". The derivation_endpoint plugin
+    (lib/shrine/plugins/derivation_endpoint.rb) is first present in
+    v2.15.0 and absent from v2.14.0. `version` is affected from 3.3.0.
+  - Fix commit 06ea6c8c is in v3.12.1 and not in v3.12.0, where
+    derivation_endpoint.rb still reads `request.params[...]`.
