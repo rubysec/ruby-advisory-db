@@ -1,0 +1,59 @@
+---
+gem: omniauth-google-oauth2
+ghsa: 4vph-97g7-89x8
+url: https://github.com/zquestz/omniauth-google-oauth2/security/advisories/GHSA-4vph-97g7-89x8
+title: Unverified id_token from the request populates extra.id_info in
+  direct access-token callbacks
+date: 2026-12-01
+description: |
+  ## Summary
+
+  The callback accepts an access_token in place of an authorization
+  code. In that flow, an id_token sent in the same request was decoded
+  without checking its signature, and its claims were published as
+  auth.extra.id_info.
+
+  ## Details
+
+  verify_token checks that the access token was issued for the
+  application's client_id, but nothing checked the id_token. The iss,
+  aud, exp and nbf claims were validated, but the sender controls all
+  of them in an unsigned token.
+
+  The behavior was introduced in 0.2.10.
+
+  ## Impact
+
+  An attacker with a Google access token issued for the application's
+  client_id can choose the claims in auth.extra.id_info, including
+  sub, email, email_verified and hd. Applications that use those
+  claims to sign users in or restrict access can be logged in to as
+  another user.
+
+  Applications that rely only on auth.uid and auth.info are not
+  affected. Those values come from Google's userinfo endpoint.
+
+  ## Workarounds
+
+  Use auth.uid and auth.info for identity and access decisions
+  instead of auth.extra.id_info and auth.extra.id_token.
+
+  ## Patches
+
+  Fixed in 1.2.3. An id_token from the request is now kept only if
+  its signature verifies against Google's keys and it belongs to the
+  same user as the access token.
+cvss_v3: 5.9
+unaffected_versions:
+  - "< 0.2.10"
+patched_versions:
+  - ">= 1.2.3"
+related:
+  url:
+    - https://rubygems.org/gems/omniauth-google-oauth2/versions/1.2.3
+    - https://github.com/zquestz/omniauth-google-oauth2/compare/v1.2.2...v1.2.3
+    - https://github.com/zquestz/omniauth-google-oauth2/blob/master/CHANGELOG.md
+    - https://github.com/zquestz/omniauth-google-oauth2/security/advisories/GHSA-4vph-97g7-89x8
+notes: |
+  - No CVE from GHSA URL.
+  - cvss_v3 from GHSA URL.
