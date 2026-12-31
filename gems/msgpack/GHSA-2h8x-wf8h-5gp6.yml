@@ -41,6 +41,14 @@ description: |
   cross-buffer disclosure class of GHSA-4mrv-5p47-p938 (CVE-2026-54522), on
   the JRuby backend.
 
+  ## Maintainer assessment
+
+  Only code that keeps its own `MessagePack::Packer` and calls
+  `Packer#full_pack` on it repeatedly, on JRuby, is affected. msgpack's own
+  helpers (`MessagePack.pack`, `Factory#dump`, `#to_msgpack`) create a fresh
+  packer per call, and `Factory#pool` resets its packers after each use, so
+  none of them are affected. The CRuby extension is not affected.
+
   ## Affected Versions
 
   msgpack 1.8.7 (latest, `java` platform) and `master` (bbac2e4).
