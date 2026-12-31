@@ -1,0 +1,62 @@
+---
+gem: debug
+cve: 2026-162280
+ghsa: wg5r-4h8f-3w25
+url: https://github.com/advisories/GHSA-wg5r-4h8f-3w25
+title: debug - Remote rdbg cookie can be bypassed by sending the
+  unauthenticated '-' sentinel
+date: 2026-12-10
+description: |
+  ### Impact
+
+  When the remote debugger is opened with a connection cookie (`--cookie`,
+  `RUBY_DEBUG_COOKIE`, or the `cookie:` option of `DEBUGGER__.open`), a
+  client can connect without knowing the cookie because of an improper check
+  of the greeting message. The connected client gets a full debugger session
+  and can execute arbitrary Ruby code in the debuggee process.
+
+  This issue is limited to the following situation. You are affected only if
+  you rely on the cookie to keep other people out of the debugger, **and**
+  one of these is true:
+
+  * the debugger listens on TCP/IP, and users you do not trust can reach
+    that port (for example, other users on the same host or on the same
+    internal network); or
+  * the debugger listens on TCP/IP on an interface reachable from outside
+    (for example, an external network or the Internet).
+
+  Most deployments are not affected:
+
+  * The debugger does not accept remote connections unless it is explicitly
+    opened (`rdbg --open`, `DEBUGGER__.open`, `RUBY_DEBUG_OPEN`, etc.).
+  * The default UNIX domain socket is created in a directory with mode
+    `0700`, so only the same user can connect.
+  * TCP/IP listens on `127.0.0.1` by default.
+  * A debugger opened without a cookie accepts any client by design, so
+    there is no cookie to bypass.
+
+  ### Patches
+
+  Fixed in debug 1.11.2. The cookie is now always checked when it is
+  configured.
+
+  ### Workarounds
+
+  Do not rely on the cookie for access control. Keep the debugger on the
+  default UNIX domain socket, or bind TCP to `127.0.0.1` and restrict who
+  can reach it.
+cvss_v4: 9.2
+unaffected_versions:
+  - "< 1.6.0"
+patched_versions:
+  - ">= 1.11.2"
+related:
+  url:
+    - https://nvd.nist.gov/vuln/detail/CVE-2026-162280
+    - https://rubygems.org/gems/debug/versions/1.11.2
+    - https://github.com/ruby/debug/releases/tag/v1.11.2
+    - https://github.com/ruby/debug/commit/868870de106aff824932d81a7af342a27d379413
+    - https://github.com/ruby/debug/security/advisories/GHSA-wg5r-4h8f-3w25
+    - https://github.com/advisories/GHSA-wg5r-4h8f-3w25
+notes: |
+  - cvss_v4 from GHSA URL and nvd.nist.gov URLs.
