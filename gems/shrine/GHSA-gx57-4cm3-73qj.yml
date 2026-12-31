@@ -1,0 +1,47 @@
+---
+gem: shrine
+ghsa: gx57-4cm3-73qj
+url: https://github.com/shrinerb/shrine/security/advisories/GHSA-gx57-4cm3-73qj
+title: store_dimensions :ruby_vips analyzer passes untrusted uploads to unfuzzed
+  libvips loaders
+date: 2026-12-04
+description: |
+  With `plugin :store_dimensions, analyzer: :ruby_vips`, Shrine calls
+  `Vips::Image.new_from_file` on every uploaded file during assignment,
+  before validation runs. It never calls `Vips.block_untrusted(true)`,
+  so libvips' unfuzzed loaders (e.g. radload, svgload, and on typical
+  builds magickload, matload, fitsload) are reachable with
+  attacker-supplied bytes. libvips picks the loader from the file
+  content, so the file extension and the validated MIME type do not
+  limit which loader runs. This is the same class as Rails Active
+  Storage CVE-2026-66066.
+
+  Depending on the libvips build and its delegates, published issues in
+  this class range from denial of service to local file disclosure. The
+  report did not demonstrate impact beyond reaching the loaders.
+
+  Limits: the analyzer is opt-in (the default is `:fastimage`); the
+  untrusted flag needs libvips >= 8.13; apps that load
+  `image_processing/vips` before the first upload, or set
+  `VIPS_BLOCK_UNTRUSTED`, are already protected.
+
+  3.12.0 blocks untrusted libvips loaders in the `:ruby_vips` analyzer.
+cvss_v3: 4.8
+unaffected_versions:
+  - "< 2.10.0"
+patched_versions:
+  - ">= 3.12.0"
+related:
+  url:
+    - https://github.com/shrinerb/shrine/security/advisories/GHSA-gx57-4cm3-73qj
+    - https://github.com/shrinerb/shrine/commit/e648e63e5d25362c82f56f41351b7736011cc6dd
+    - https://github.com/shrinerb/shrine/blob/v3.12.0/CHANGELOG.md
+notes: |
+  - No CVE in the GHSA.
+  - cvss_v3 from GHSA.
+  - Not yet in the global GitHub Advisory Database.
+  - GHSA range: ">= 2.10.0, < 3.12.0". The `:ruby_vips` analyzer is
+    first present in lib/shrine/plugins/store_dimensions.rb in v2.10.0
+    and absent from v2.9.0.
+  - Fix commit e648e63e is in v3.12.0 and not in v3.11.1
+    (`block_untrusted` is absent from lib/ there).
