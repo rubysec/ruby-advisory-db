@@ -7,7 +7,7 @@ title: Brotli - Out-of-bounds write in the Brotli decoder
 date: 2026-10-22
 description: |
   A buffer overflow vulnerability in the Brotli decoder
-  (c/dec/decode.c) in Google Brotli versions
+  (c/dec/decode.c) in Google Brotli
   on all platforms allows a remote unauthenticated attacker to corrupt
   adjacent decoder state memory, disclose sensitive memory contents,
   cause a denial of service, or potentially execute arbitrary code
