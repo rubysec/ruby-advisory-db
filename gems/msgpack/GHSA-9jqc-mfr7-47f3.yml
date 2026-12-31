@@ -27,16 +27,6 @@ description: |
   runtime (Rails, Logstash-class, RPC/cache/queue consumers) the OOM lands on
   the shared heap and can destabilize the entire process.
 
-  # JRuby only
-
-  require 'msgpack'
-  payload = ("\xDD\x7F\xFF\xFF\xFF".b * 400) + ("\x00".b * (8*1024*1024))
-  MessagePack.unpack(payload) # => java.lang.OutOfMemoryError (multi-GB heap
-  attempt)
-  ```
-  Run with a small `-Xmx` to fail fast. On CRuby the same bytes raise
-  `MessagePack::StackError` after 128 levels and allocate ≤ ~33 MB.
-
   ## Affected Versions
 
   * `<= 1.8.7` (java-platform gem), **including** the supposedly-patched 1.8.7.
