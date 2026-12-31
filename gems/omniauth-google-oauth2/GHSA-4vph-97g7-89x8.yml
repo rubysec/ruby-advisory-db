@@ -1,0 +1,58 @@
+---
+gem: omniauth-google-oauth2
+ghsa: 4vph-97g7-89x8
+url: https://github.com/zquestz/omniauth-google-oauth2/security/advisories/GHSA-4vph-97g7-89x8
+title: Unverified id_token from the request populates extra.id_info in
+  direct access-token callbacks
+date: 2026-12-01
+description: |
+  ## Summary
+
+  In the direct access-token callback flow, omniauth-google-oauth2 before 1.2.3
+  accepts an `id_token` from the incoming HTTP request and decodes it without
+  checking its signature. Anyone holding a Google access token issued for the
+  application's `client_id` can send it together with a forged, unsigned ID
+  token and choose every claim in `auth.extra.id_info` and
+  `auth.extra.id_token`: `sub`, `email`, `email_verified`, `hd`, `name`.
+  Applications that use those claims to sign users in or to gate access by
+  domain can be logged in to as another user. `uid` and `auth.info` come from
+  Google's userinfo endpoint and are not affected, so integrations that rely
+  only on those are not exposed. Fixed in 1.2.3.
+
+  ## Impact
+
+  This is missing verification of a cryptographic signature (CWE-347). It allows
+  forgery of identity claims and, in affected applications, authentication
+  bypass and account takeover.
+
+  An application is affected if both of the following hold:
+
+  - It uses `auth.extra.id_info` or `auth.extra.id_token` for an identity or
+    authorization decision. Examples are looking up a user by `id_info['email']`
+    or `id_info['sub']`, trusting `id_info['email_verified']`, or restricting
+    sign-in by `id_info['hd']`.
+  - The attacker can get a Google access token whose audience is the
+    application's `client_id`, or one of its `authorized_client_ids`. This is
+    easy where the same client also issues tokens to browsers or mobile apps,
+    and harder for a purely server-side redirect integration.
+
+  Not affected: applications that rely only on `auth.uid` and `auth.info`, which
+  is the common Devise-style setup. Those values come from Google's userinfo
+  endpoint using the verified access token. The gem's own `hd` option is also
+  unaffected, because it checks userinfo rather than `id_info`.
+
+  An attacker gets whatever the application grants to the identity they claim.
+  There is no direct effect on availability, and no code execution.
+cvss_v3: 5.9
+unaffected_versions:
+  - "< 0.2.10"
+patched_versions:
+  - ">= 1.2.3"
+related:
+  url:
+    - https://rubygems.org/gems/omniauth-google-oauth2/versions/1.2.3
+    - https://github.com/zquestz/omniauth-google-oauth2/compare/v1.2.2...v1.2.3
+    - https://github.com/zquestz/omniauth-google-oauth2/blob/master/CHANGELOG.md
+notes: |
+  - No CVE from GHSA URL.
+  - cvss_v3 from GHSA URL.
