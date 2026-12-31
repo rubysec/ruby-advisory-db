@@ -1,5 +1,6 @@
 ---
 gem: puma
+cve: 2026-162783
 ghsa: 4v6q-hvv7-49h9
 url: https://github.com/puma/puma/security/advisories/GHSA-4v6q-hvv7-49h9
 title: Memory exhaustion with SSL connections

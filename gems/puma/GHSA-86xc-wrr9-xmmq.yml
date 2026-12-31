@@ -1,5 +1,6 @@
 ---
 gem: puma
+cve: 2026-162796
 ghsa: 86xc-wrr9-xmmq
 url: https://github.com/puma/puma/security/advisories/GHSA-86xc-wrr9-xmmq
 title: pumactl does not verify the TLS identity of SSL control servers
