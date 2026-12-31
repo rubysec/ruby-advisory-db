@@ -143,6 +143,7 @@ patched_versions:
   vulnerability. It must be a single line sentence.
   * Line wrap `title:` field at 80.
 * `date` \[Date\] (required): The public disclosure date of the advisory.
+  Prefer the maintainer's advisory date over global advisory date.
 * `description` \[String\] (required): One or more paragraphs describing the
   vulnerability. It may contain multiple paragraphs.
   * Used `description: |` if it is more than one sentence/line.
@@ -182,6 +183,7 @@ patched_versions:
   vulnerability. It must be a single line sentence.
   * Line wrap `title:` field at 80.
 * `date` \[Date\] (required): The public disclosure date of the advisory.
+  Prefer the maintainer's advisory date over global advisory date.
 * `description` \[String\] (required): One or more paragraphs describing the
   vulnerability. It may contain multiple paragraphs.
   * Used `description: |` (not `|-`) if it is more than one sentence/line.
