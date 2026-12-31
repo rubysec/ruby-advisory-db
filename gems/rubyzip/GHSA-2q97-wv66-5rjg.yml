@@ -6,29 +6,38 @@ title: 'CPU exhaustion: rubyzip parses local extra fields shared by many
   entries again for each entry'
 date: 2026-12-27
 description: |
-  A small crafted ZIP makes rubyzip parse the same local extra field
-  bytes (up to 65,535 bytes per header) again for every entry, so
-  reading the archive takes CPU time far out of proportion to its size.
-  The report describes two paths:
+  ## Summary
 
-  - `Zip::InputStream`: the size of a local header was calculated from
-    the re-serialised extra field, which can be much shorter than the
-    one that was read, so `get_next_entry` looked for the next header
-    inside the previous header's extra field. Many local headers can
-    then overlap in one file. A 65,568 byte file took 9.7 to 14.0 s of
-    CPU on 3.9.0, against 0.02 s for a plain file with the same 840
-    entries.
-  - `Zip::File`: reading each of the 1,000 empty entries of a
-    116,605 byte file took 26.7 to 38.3 s on 3.9.0. This is a gap in
-    the overlap check added in 3.7.1 for GHSA-8r6w-687c-6m4x (affects
-    3.0.0 and later).
+  A small crafted ZIP makes rubyzip parse the same local extra field bytes
+  again for each entry, so reading the archive takes CPU time far out of
+  proportion to its size. I found two paths to this, each with its own cause:
 
-  The time grows linearly with the number of entries read and the loop
-  ends; there is no memory growth, crash or data disclosure.
+  - Path A, `Zip::InputStream`: a `get_next_entry` loop on a 65,568-byte file
+    took 9.7 to 14.0 s of CPU in three runs on 3.9.0. A plain 65,520-byte file
+    with the same 840 entries took 0.02 s.
+  - Path B, `Zip::File`: reading each of the 1,000 empty entries of a
+    116,605-byte file took 26.7 to 38.3 s in three runs on 3.9.0. A plain
+    archive with 1,000 entries took 0.05 s or less.
 
-  rubyzip 3.10.0 uses the name and extra field lengths from the header
-  to find the next local entry, and rejects archives with overlapping
-  local entries.
+  The time grows linearly with the number of entries that are read, and the
+  loop ends. I do not claim memory growth, a crash or data disclosure.
+
+  Path B is a gap in the overlap check that 3.7.1 added for
+  GHSA-8r6w-687c-6m4x (commit 7d39cce). That advisory was about memory used
+  when an archive is opened, while path B costs CPU time when the entries are
+  read. Path A does not pass through `CentralDirectory`, the class that commit
+  changed.
+
+  ## Impact
+
+  This affects availability. The attacker supplies a ZIP file to an
+  application that loops over the entries of a `Zip::InputStream` (path A), or
+  that reads or extracts the entries of a `Zip::File` (path B). No option has
+  to be changed. Opening the 1,000-entry path B file took 0.02 s or less, and
+  opening it and reading one named entry took 0.04 s or less, so an
+  application that opens the archive or reads a single named entry is not
+  slowed down noticeably. The path A file has no central directory, and I did
+  not test it against an application that opens it with `Zip::File` first.
 cvss_v3: 5.3
 patched_versions:
   - ">= 3.10.0"
