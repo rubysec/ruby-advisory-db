@@ -58,7 +58,8 @@ description: |
   ## Workarounds
 
   If you cannot upgrade, reject any value that starts with `-` before passing
-  it to the methods in the table above.
+  it to `pull`, `remote_add`, `revert`, `config_set`, `worktree_add`,
+  `Git::Commands::Remote::Update`, or `Git::Commands::Describe`.
 
   ## Known Limitation
 
