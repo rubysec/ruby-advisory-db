@@ -1,0 +1,29 @@
+---
+gem: thrift
+cve: 2026-49158
+ghsa: jcj7-w43p-gjh8
+url: https://github.com/advisories/GHSA-jcj7-w43p-gjh8
+title: Apache Thrift Ruby bindings have a Data Amplification vulnerability
+date: 2026-07-27
+description: |
+  Improper Handling of Highly Compressed Data (Data Amplification)
+  vulnerability in Apache Thrift Ruby bindings.
+
+  This issue affects Apache Thrift: before 0.24.0.
+
+  Users are recommended to upgrade to version 0.24.0, which fixes the issue.
+cvss_v3: 7.5
+patched_versions:
+  - ">= 0.24.0"
+related:
+  url:
+    - https://nvd.nist.gov/vuln/detail/CVE-2026-49158
+    - https://rubygems.org/gems/thrift/versions/0.24.0
+    - https://github.com/apache/thrift/blob/master/CHANGES.md#0240
+    - https://lists.apache.org/thread/7v3jhgwfbmhx42424phydlnzb109g8b9
+    - https://lists.apache.org/thread/fmjl8l415tj9zwlob8v2dr5hq1d0hts7
+    - http://www.openwall.com/lists/oss-security/2026/07/24/38
+    - https://github.com/advisories/GHSA-jcj7-w43p-gjh8
+notes: |
+  - Also called "Apache Thrift: Ruby THeaderTransport ZLIB Decompression Bomb"
+  - cvss_v3 from GHSA and nvd.nist.gov URLs.

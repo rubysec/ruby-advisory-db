@@ -1,0 +1,28 @@
+---
+gem: json
+cve: 2026-162914
+ghsa: jmxg-fc75-3659
+url: https://github.com/advisories/GHSA-jmxg-fc75-3659
+title: Use-after-free/Invalid Memory Access Vulnerability in json before 2.19.7
+date: 2026-12-31
+description: |
+  The json gem before 2.19.7 for Ruby allows the input string passed
+  to JSON.parse to be mutated while the native parser still holds
+  pointers into it. Parser callback paths such as decimal_class,
+  on_load, or warning handling can mutate the source string during
+  parsing, leading to use-after-free or otherwise invalid memory access
+  and a crash.
+cvss_v3: 5.6
+patched_versions:
+  - ">= 2.19.7"
+related:
+  url:
+    - https://nvd.nist.gov/vuln/detail/CVE-2026-162914
+    - https://rubygems.org/gems/json/versions/2.19.7
+    - https://github.com/ruby/json/releases/tag/v2.19.7
+    - https://github.com/ruby/json/blob/v2.19.7/CHANGES.md#L13-L19
+    - https://github.com/ruby/json/pull/985
+    - https://github.com/ruby/json/commit/5ca8a67f52be73f68b7cd3b1f62809e3118c9d36
+    - https://github.com/advisories/GHSA-jmxg-fc75-3659
+notes: |
+  - cvss_v3 from GHSA and nvd.nist.gov URLs.
