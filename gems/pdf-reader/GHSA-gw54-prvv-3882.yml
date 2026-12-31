@@ -6,22 +6,35 @@ title: A stream whose Length or Filter refers to itself overflows the
   stack (denial of service)
 date: 2026-12-25
 description: |
+  ## Summary
+
   If a stream's `/Length` or `/Filter` is an indirect reference to the
-  stream object itself, pdf-reader never finishes loading the object.
-  Parser#stream resolves the reference through ObjectHash, which parses
-  the same object again, because the object is only cached once
-  parsing is done and nothing tracks that it is already being loaded.
+  stream object itself, reading the object never ends: to parse the stream,
+  pdf-reader loads the object that holds its length, which is the same
+  stream. `Page#text` then raises `SystemStackError` after a fraction of a
+  second.
 
-  `Page#text` on a 440 byte file raises SystemStackError after a
-  fraction of a second. SystemStackError is not a StandardError, so a
-  plain `rescue` or `rescue PDF::Reader::MalformedPDFError` does not
-  catch it, and a program that reads PDFs from users can have its
-  worker process killed instead of reporting a malformed file.
+  `SystemStackError` is not a `StandardError`, so a plain `rescue` or
+  `rescue PDF::Reader::MalformedPDFError` around the call doesn't catch it.
+  In a program that reads PDFs from users, a 440 byte file can end the
+  worker process instead of being reported as a broken PDF.
 
-  There is no memory corruption and no data is exposed. The fix
-  tracks references that are being loaded and raises
-  MalformedPDFError when one is requested again, which also covers
-  longer cycles and recursive object-stream references.
+  **Tested:** v2.17.0 and main at 3c4a7520, Ruby 3.4.5 on macOS. I didn't
+  check older versions.
+
+  ## Cause
+
+  `Parser#stream` calls `@objects.deref_integer(dict[:Length])` and
+  `@objects.deref_name_or_array(dict[:Filter])`. These go through
+  `ObjectHash#object`, `#[]` and `#fetch_object`, which parses the same
+  object again. It isn't in `@cache` yet, because it is only stored once
+  parsing is done, and nothing notices that it is already being loaded.
+
+  ## Impact
+
+  Denial of service for programs that read untrusted PDFs. There is no
+  memory corruption and no data is exposed. A program that catches
+  `SystemStackError` or `Exception` itself can carry on.
 patched_versions:
   - ">= 2.18.0"
 related:
