@@ -4,7 +4,7 @@ cve: 2026-162279
 ghsa: 7r39-x8rp-x2hf
 url: https://github.com/advisories/GHSA-7r39-x8rp-x2hf
 title: debug - Remote debugger cookie is not checked for some kinds of clients
-date: 2026-12-30
+date: 2026-12-10
 description: |
   ### Impact
 

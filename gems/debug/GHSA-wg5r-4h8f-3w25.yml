@@ -5,7 +5,7 @@ ghsa: wg5r-4h8f-3w25
 url: https://github.com/advisories/GHSA-wg5r-4h8f-3w25
 title: debug - Remote rdbg cookie can be bypassed by sending the
   unauthenticated '-' sentinel
-date: 2026-12-30
+date: 2026-12-10
 description: |
   ### Impact
 
