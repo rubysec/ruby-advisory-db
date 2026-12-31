@@ -145,6 +145,7 @@ patched_versions:
 * `date` \[Date\] (required): The public disclosure date of the advisory.
 * `description` \[String\] (required): One or more paragraphs describing the
   vulnerability. It may contain multiple paragraphs.
+  * Copy the text of the upstream advisory. Do not rewrite it.
   * Used `description: |` if it is more than one sentence/line.
   * Line wrap `descriptions:` field at 80.
   * Do not include "POC", "PoC", or "Proof of Concept" heading sections
@@ -184,6 +185,7 @@ patched_versions:
 * `date` \[Date\] (required): The public disclosure date of the advisory.
 * `description` \[String\] (required): One or more paragraphs describing the
   vulnerability. It may contain multiple paragraphs.
+  * Copy the text of the upstream advisory. Do not rewrite it.
   * Used `description: |` (not `|-`) if it is more than one sentence/line.
   * Line wrap `descriptions:` field at 80.
   * Not use "\n" or "%" in `description:` field.
