@@ -1,0 +1,66 @@
+---
+gem: msgpack
+platform: jruby
+ghsa: 2h8x-wf8h-5gp6
+url: https://github.com/msgpack/msgpack-ruby/security/advisories/GHSA-2h8x-wf8h-5gp6
+title: JRuby `Packer#full_pack` does not reset the buffer, so a
+  reused packer returns earlier messages together with the new one
+date: 2026-12-24
+description: |
+  ## Summary
+
+  `Packer#full_pack` is documented as *"Returns all data in the buffer as a
+  string, and reset the buffer"* (`doclib/msgpack/packer.rb:179`). The CRuby
+  extension clears the buffer after building the string
+  (`ext/msgpack/packer_class.c:394`, `msgpack_buffer_clear`). The JRuby
+  implementation (`ext/java/org/msgpack/jruby/Packer.java:232-238`) only
+  returns `toS(ctx)`:
+
+  ```java
+  @JRubyMethod(name = "full_pack")
+  public IRubyObject fullPack(ThreadContext ctx) {
+  if (buffer.hasIo()) {
+  return null;
+  }
+  return toS(ctx);
+  }
+  ```
+
+  The buffer is never cleared. When an in-memory packer is reused, which is
+  the documented purpose of `full_pack`, every result contains **all messages
+  packed since the last explicit reset**, not just the latest one.
+
+  ## Impact
+
+  On JRuby, an application that keeps one `MessagePack::Packer` and calls
+  `write` + `full_pack` for each response, as the API contract allows, sends
+  every earlier serialized object to later recipients. Typical cases are one
+  packer per connection, worker or thread, and caches or RPC servers. The data
+  can include other users' records, tokens or credentials. The leak grows with
+  each call until something resets the packer explicitly. This is the
+  cross-buffer disclosure class of GHSA-4mrv-5p47-p938 (CVE-2026-54522), on
+  the JRuby backend.
+
+  ## Maintainer assessment
+
+  Only code that keeps its own `MessagePack::Packer` and calls
+  `Packer#full_pack` on it repeatedly, on JRuby, is affected. msgpack's own
+  helpers (`MessagePack.pack`, `Factory#dump`, `#to_msgpack`) create a fresh
+  packer per call, and `Factory#pool` resets its packers after each use, so
+  none of them are affected. The CRuby extension is not affected.
+
+  ## Affected Versions
+
+  msgpack 1.8.7 (latest, `java` platform) and `master` (bbac2e4).
+  The CRuby extension is not affected.
+cvss_v3: 3.7
+patched_versions:
+  - ">= 1.8.8"
+related:
+  url:
+    - https://rubygems.org/gems/msgpack/versions/1.8.8-java
+    - https://github.com/msgpack/msgpack-ruby/blob/master/ChangeLog
+    - https://github.com/msgpack/msgpack-ruby/security/advisories/GHSA-2h8x-wf8h-5gp6
+notes: |
+  - No CVE from GHSA URL.
+  - cvss_v3 from GHSA URL.

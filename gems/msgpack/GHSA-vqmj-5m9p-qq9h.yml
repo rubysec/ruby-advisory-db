@@ -1,0 +1,77 @@
+---
+gem: msgpack
+platform: jruby
+ghsa: vqmj-5m9p-qq9h
+url: https://github.com/msgpack/msgpack-ruby/security/advisories/GHSA-vqmj-5m9p-qq9h
+title: JRuby decoder has no nesting-depth limit - ~5 KB of nested arrays
+  raises java.lang.StackOverflowError
+  (MRI caps at 128 with MessagePack::StackError)
+date: 2026-12-24
+description: |
+  JRuby decoder has no nesting-depth limit: ~5 KB of nested arrays raises
+  java.lang.StackOverflowError (MRI caps at 128 with MessagePack::StackError)
+
+  ## Summary
+
+  The JRuby (Java platform) decoder in msgpack 1.8.7 decodes nested
+  arrays/maps by unbounded recursion (`Decoder.consumeNext` →
+  `consumeArray`/`consumeHash` → `next`), with no depth counter or limit. A
+  payload of ~5,000 nested one-element arrays (5,001 bytes) exhausts the
+  default JVM thread stack and raises `java.lang.StackOverflowError` out of
+  `MessagePack.unpack` / `Unpacker#read`.
+
+  The MRI implementation does not have this problem: it is iterative with a
+  hard stack capacity of 128 (`MSGPACK_UNPACKER_STACK_CAPACITY`,
+  `ext/msgpack/unpacker.h:24`) and raises the normally-rescuable
+  `MessagePack::StackError`. On JRuby the error is not a `StandardError`, so
+  application-level `rescue => e` handling does not catch it; the
+  request/worker thread dies, and repeated payloads can keep killing workers
+  in applications that decode untrusted MessagePack input on JRuby.
+  `Unpacker#skip` is `NotImplementedError` on JRuby, so it is not a
+  workaround.
+
+  This is distinct from CVE-2026-126366 (GHSA-73v3-wf97-vpgj, declared-count
+  allocation in the same decoder, fixed in 1.8.7): the 1.8.7 fix capped
+  preallocation but did not add any nesting-depth limit, and current HEAD
+  still has none. Latest tag v1.8.7 re-verified 2026-12-17; published
+  advisories are only GHSA-73v3-wf97-vpgj and GHSA-4mrv-5p47-p938, neither
+  covers nesting depth.
+
+  ## Affected Versions
+
+  - msgpack 1.8.7, java platform (JRuby),
+    `ext/java/org/msgpack/jruby/Decoder.java` (`consumeArray` line 139,
+    `consumeHash` line 151, `consumeNext` line 260 at tag v1.8.7, commit
+    2c6a131c54f08eba17600b155c473630ef675499). Earlier versions with the same
+    recursive decoder are presumably affected too.
+  - MRI/CRuby is not affected (depth cap 128).
+
+  Results: depth 100/1000 decode fine; depth 5000 (5,001 bytes) and above
+  raise `StackOverflowError` with default JVM stack; nested maps (`"\x81\xa1a"
+  * n + "\xc0"`) behave the same. The same payload on MRI raises
+  `MessagePack::StackError: stack level too deep` (negative/positive control).
+
+  ## Impact
+
+  Denial of service for JRuby applications decoding attacker-controlled
+  MessagePack: a few-KB payload kills the handling thread with an error most
+  Ruby error handling does not rescue. Similar decoder stack-exhaustion issues
+  in other MessagePack implementations have been assigned CVEs (e.g. msgpack5
+  CVE-2026-107298, msgpack-java CVE-2026-90472).
+
+  Suggested severity: Medium, CVSS 5.3 (AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L).
+
+  ## Credit
+
+  Aditay Kumar (Aditya Sunny)
+cvss_v3: 5.3
+patched_versions:
+  - ">= 1.8.8"
+related:
+  url:
+    - https://rubygems.org/gems/msgpack/versions/1.8.8-java
+    - https://github.com/msgpack/msgpack-ruby/blob/master/ChangeLog
+    - https://github.com/msgpack/msgpack-ruby/security/advisories/GHSA-vqmj-5m9p-qq9h
+notes: |
+  - No CVE from GHSA URL.
+  - cvss_v3 from GHSA URL.
