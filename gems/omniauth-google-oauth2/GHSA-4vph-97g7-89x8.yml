@@ -8,41 +8,41 @@ date: 2026-12-01
 description: |
   ## Summary
 
-  The callback accepts an access_token in place of an authorization
-  code. In that flow, an id_token sent in the same request was decoded
-  without checking its signature, and its claims were published as
-  auth.extra.id_info.
-
-  ## Details
-
-  verify_token checks that the access token was issued for the
-  application's client_id, but nothing checked the id_token. The iss,
-  aud, exp and nbf claims were validated, but the sender controls all
-  of them in an unsigned token.
-
-  The behavior was introduced in 0.2.10.
+  In the direct access-token callback flow, omniauth-google-oauth2 before 1.2.3
+  accepts an `id_token` from the incoming HTTP request and decodes it without
+  checking its signature. Anyone holding a Google access token issued for the
+  application's `client_id` can send it together with a forged, unsigned ID
+  token and choose every claim in `auth.extra.id_info` and
+  `auth.extra.id_token`: `sub`, `email`, `email_verified`, `hd`, `name`.
+  Applications that use those claims to sign users in or to gate access by
+  domain can be logged in to as another user. `uid` and `auth.info` come from
+  Google's userinfo endpoint and are not affected, so integrations that rely
+  only on those are not exposed. Fixed in 1.2.3.
 
   ## Impact
 
-  An attacker with a Google access token issued for the application's
-  client_id can choose the claims in auth.extra.id_info, including
-  sub, email, email_verified and hd. Applications that use those
-  claims to sign users in or restrict access can be logged in to as
-  another user.
+  This is missing verification of a cryptographic signature (CWE-347). It allows
+  forgery of identity claims and, in affected applications, authentication
+  bypass and account takeover.
 
-  Applications that rely only on auth.uid and auth.info are not
-  affected. Those values come from Google's userinfo endpoint.
+  An application is affected if both of the following hold:
 
-  ## Workarounds
+  - It uses `auth.extra.id_info` or `auth.extra.id_token` for an identity or
+    authorization decision. Examples are looking up a user by `id_info['email']`
+    or `id_info['sub']`, trusting `id_info['email_verified']`, or restricting
+    sign-in by `id_info['hd']`.
+  - The attacker can get a Google access token whose audience is the
+    application's `client_id`, or one of its `authorized_client_ids`. This is
+    easy where the same client also issues tokens to browsers or mobile apps,
+    and harder for a purely server-side redirect integration.
 
-  Use auth.uid and auth.info for identity and access decisions
-  instead of auth.extra.id_info and auth.extra.id_token.
+  Not affected: applications that rely only on `auth.uid` and `auth.info`, which
+  is the common Devise-style setup. Those values come from Google's userinfo
+  endpoint using the verified access token. The gem's own `hd` option is also
+  unaffected, because it checks userinfo rather than `id_info`.
 
-  ## Patches
-
-  Fixed in 1.2.3. An id_token from the request is now kept only if
-  its signature verifies against Google's keys and it belongs to the
-  same user as the access token.
+  An attacker gets whatever the application grants to the identity they claim.
+  There is no direct effect on availability, and no code execution.
 cvss_v3: 5.9
 unaffected_versions:
   - "< 0.2.10"
@@ -53,7 +53,6 @@ related:
     - https://rubygems.org/gems/omniauth-google-oauth2/versions/1.2.3
     - https://github.com/zquestz/omniauth-google-oauth2/compare/v1.2.2...v1.2.3
     - https://github.com/zquestz/omniauth-google-oauth2/blob/master/CHANGELOG.md
-    - https://github.com/zquestz/omniauth-google-oauth2/security/advisories/GHSA-4vph-97g7-89x8
 notes: |
   - No CVE from GHSA URL.
   - cvss_v3 from GHSA URL.
