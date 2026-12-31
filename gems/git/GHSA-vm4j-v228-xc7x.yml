@@ -1,0 +1,88 @@
+---
+gem: git
+ghsa: vm4j-v228-xc7x
+url: https://github.com/ruby-git/ruby-git/security/advisories/GHSA-vm4j-v228-xc7x
+title: pull, remote_add, and other methods let an untrusted value reach
+  git as an option, which can run a command
+date: 2026-12-10
+description: |
+  ## Summary
+
+  `repo.pull(remote, branch)` builds `git pull ... -- <remote> <branch>`.
+  ruby-git does not check operands that follow `--` for option-like
+  values ("Operands after the `--` boundary are not validated",
+  lib/git/commands/arguments.rb).
+
+  For most git commands that is safe, but `git pull` hands the remote and
+  branch to an internal `git fetch` without `--`. So a remote or branch
+  value such as `--upload-pack=<command>; git-upload-pack` becomes a
+  fetch option and the command runs as the Ruby process.
+
+  ## Affected Versions
+
+  - v6.0.0, and every version before v5.7.2. `pull` has passed the remote and
+    branch to git unchecked since at least v1.5.0.
+
+  - Reproduced on 6.0.0, 5.7.1, 5.0.5 and 4.3.2, with git 2.47.3 and Ruby
+    3.4.13 (Debian container).
+
+  ## Impact
+
+  An application that passes a user-chosen branch or remote name to `pull`
+  (CI runners, deploy tools, git-backed CMS or sync services) lets that
+  user run any command as the Ruby process. This needs a remote where
+  git runs upload-pack on the local machine (a local path or `file://`
+  remote). Over SSH the program named by `--upload-pack` runs on the
+  SSH server instead; over HTTPS it is ignored.
+  The same git behaviour was fixed in GitPython as GHSA-f9j4-qggq-h239 (High).
+
+  ## Patches
+
+  Fixed in v5.7.2 and v6.1.0. The gem now raises `ArgumentError` before git
+  runs when one of these values starts with `-`.
+
+  v4.x and earlier are past end of support and will not receive a fix. See the
+  [Release support policy](https://github.com/ruby-git/ruby-git#release-support-policy).
+  If you are on v4.x or earlier, upgrade to the latest v5.x or v6.x release.
+
+  Two calls that worked before now raise:
+
+  - `pull` with a fetch option in the remote or branch position, such as
+    `pull('origin', '--tags')`. Call `fetch` with the options, then `merge`.
+
+  - `remote_add` with a name that starts with `-`.
+
+  To pull a branch whose name starts with `-`, pass it in full, as
+  `refs/heads/<name>`.
+
+  ## Workarounds
+
+  If you cannot upgrade, reject any value that starts with `-` before passing
+  it to `pull`, `remote_add`, `revert`, `config_set`, `worktree_add`,
+  `Git::Commands::Remote::Update`, or `Git::Commands::Describe`.
+
+  ## Known Limitation
+
+  A remote that is already saved under a name starting with `-` is still read
+  as an option by `git fetch --all` and `git remote update`, so `fetch(all:
+  true)` is affected in a repository that has one. The fixed versions do not
+  let the gem create such a remote, but they do not detect one created another
+  way. Check `git remote` in repositories where an untrusted party could have
+  named a remote.
+
+  ## Severity
+
+  CVSS 3.1 AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H (8.1, High). AC:H because it
+  needs an app that passes untrusted data to `pull` and a local-path remote.
+cvss_v3: 8.1
+patched_versions:
+  - "~> 5.7.2"
+  - ">= 6.1.0"
+related:
+  url:
+    - https://rubygems.org/gems/git/versions/6.1.0
+    - https://github.com/ruby-git/ruby-git/blob/main/CHANGELOG.md#610-2026-12-10
+    - https://github.com/ruby-git/ruby-git/security/advisories/GHSA-vm4j-v228-xc7x
+notes: |
+  - No CVE from GHSA URL.
+  - cvss_v3 from GHSA URL.
