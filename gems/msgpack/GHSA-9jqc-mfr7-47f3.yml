@@ -43,7 +43,6 @@ patched_versions:
   - ">= 1.8.8"
 related:
   url:
-    - https://nvd.nist.gov/vuln/detail/CVE++
     - https://rubygems.org/gems/msgpack/versions/1.8.8-java
     - https://github.com/msgpack/msgpack-ruby/blob/master/ChangeLog
     - https://github.com/msgpack/msgpack-ruby/security/advisories/GHSA-9jqc-mfr7-47f3
