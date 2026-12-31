@@ -46,9 +46,6 @@ description: |
     recursive decoder are presumably affected too.
   - MRI/CRuby is not affected (depth cap 128).
 
-  # => Java::JavaLang::StackOverflowError
-  ```
-
   Results: depth 100/1000 decode fine; depth 5000 (5,001 bytes) and above
   raise `StackOverflowError` with default JVM stack; nested maps (`"\x81\xa1a"
   * n + "\xc0"`) behave the same. The same payload on MRI raises
