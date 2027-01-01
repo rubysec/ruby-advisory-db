@@ -1,0 +1,55 @@
+---
+gem: rodauth
+ghsa: wxrh-wg7r-3cf6
+url: https://github.com/jeremyevans/rodauth/security/advisories/GHSA-wxrh-wg7r-3cf6
+title: lockout feature accepts expired unlock tokens and non-open accounts
+  for passwordless autologin
+date: 2026-12-28
+description: |
+  ### Summary
+
+  In the `lockout` feature (`lib/rodauth/features/lockout.rb`), unlock-account
+  keys stored in `account_lockouts` are redeemed without checking
+  `account_lockouts.deadline` or requiring `account_open_status_value`.
+  Because `unlock_account_autologin?` defaults to `true` and
+  `unlock_account_requires_password?` defaults to `false`, an expired unlock
+  link remains a valid passwordless autologin credential indefinitely from any
+  unauthenticated browser (for as long as the victim does not trigger
+  `locked_out?` via password login, e.g., an inactive account or a victim who
+  stays authenticated via `remember`), and `POST /unlock-account-request` also
+  re-emails expired keys. In addition, when `skip_status_checks?` is `false`
+  (for example, when `verify_account` or `close_account` is enabled), omitting
+  `account_open_status_value` in `_account_from_unlock_key` allows an account
+  closed or unverified out-of-band to authenticate if an `account_lockouts`
+  row is present.
+
+  ### Impact
+
+  - **Indefinite passwordless authentication via expired unlock links (default
+    `lockout` configuration):** An account locked out (`max_invalid_logins`
+    failed logins) receives an unlock link with a 1-day
+    `account_lockouts_deadline_interval`. After the lockout expires, if the
+    user does not trigger `locked_out?` via `/login` (for example, an inactive
+    account or a user authenticated via `remember`), the unlock link continues
+    to grant a full authenticated session via
+    `autologin_session('unlock_account')` (`lockout.rb:137`) indefinitely, and
+    `POST /unlock-account-request` will re-send the expired link.
+  - **Non-open account autologin:** If an account with a lockout row is closed
+    (`status_id = 3`) or unverified (`status_id = 1`) without running
+    `after_close_account` (e.g., administrative status update),
+    `_account_from_unlock_key` still resolves and logs in the account.
+patched_versions:
+  - ">= 2.53.0"
+related:
+  url:
+    - https://rubygems.org/gems/rodauth/versions/2.53.0
+    - https://rodauth.jeremyevans.net/rdoc/files/doc/release_notes/2_53_0_txt.html
+    - https://github.com/jeremyevans/rodauth/security/advisories/GHSA-wxrh-wg7r-3cf6
+    - https://github.com/jeremyevans/rodauth/commit/db21857e7b84df26f3e09e457f8990d1db209891
+notes: |
+  - No CVE in advisory.
+  - No CVSS score in the GHSA (severity medium).
+  - Not yet in the global GitHub Advisory Database.
+  - GHSA range is "<= 2.52.1", with no patched version listed. The
+    CHANGELOG for 2.53.0 (2026-12-28) names this GHSA, and fix
+    db21857 is in the 2.53.0 tag and not in 2.52.1.

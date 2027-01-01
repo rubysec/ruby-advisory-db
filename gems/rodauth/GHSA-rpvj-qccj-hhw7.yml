@@ -1,0 +1,42 @@
+---
+gem: rodauth
+ghsa: rpvj-qccj-hhw7
+url: https://github.com/jeremyevans/rodauth/security/advisories/GHSA-rpvj-qccj-hhw7
+title: otp feature failure limit can be exceeded by concurrent requests
+  (lockout not rechecked after FOR UPDATE)
+date: 2026-11-30
+description: |
+  ## Summary
+
+  ac0bd75c serialized otp and sms auth with `FOR UPDATE` so that concurrent
+  requests cannot exceed the failure limit. The sms route re-checks the
+  lockout under the lock: it calls `require_sms_available` after
+  `sms_ds.for_update.first`. The otp route does not. `otp_locked_out?` is
+  checked only at route entry (`otp.rb:117`), and after
+  `otp_key_ds.for_update.first` (`otp.rb:131`) the guess is evaluated without
+  re-reading `num_failures`. Every request that passed the entry check while
+  the counter was below the limit gets its guess evaluated, even after earlier
+  requests in the same batch have pushed the counter past the limit.
+
+  ## Impact
+
+  An attacker who knows the password can make many more TOTP guesses per
+  lockout cycle than the configured limit allows, scaling with request
+  concurrency. After lockout, `otp_unlock` still requires valid codes, so the
+  overrun is bounded to about one concurrent batch per cycle.
+patched_versions:
+  - ">= 2.52.0"
+related:
+  url:
+    - https://rubygems.org/gems/rodauth/versions/2.52.0
+    - https://rodauth.jeremyevans.net/rdoc/files/doc/release_notes/2_52_0_txt.html
+    - https://github.com/jeremyevans/rodauth/security/advisories/GHSA-rpvj-qccj-hhw7
+    - https://github.com/jeremyevans/rodauth/commit/f58c97be00bdec14021c7de826e0fd5dc1d94b30
+notes: |
+  - No CVE in advisory.
+  - No CVSS score in the GHSA (severity low).
+  - Not yet in the global GitHub Advisory Database.
+  - GHSA range is "<= 2.51.0", with no patched version listed. Fix
+    f58c97b ("Serialize lockout check during OTP authentication",
+    2026-11-30) is in the 2.52.0 tag and not in 2.51.0, and the
+    2.52.0 CHANGELOG lists it.
