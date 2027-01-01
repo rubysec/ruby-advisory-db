@@ -1,0 +1,57 @@
+---
+gem: grape
+ghsa: pq2j-qjjp-gqm4
+url: https://github.com/ruby-grape/grape/security/advisories/GHSA-pq2j-qjjp-gqm4
+title: A mounted API loses the authentication its superclass declares
+date: 2026-12-17
+description: |
+  ### Summary
+
+  An API that subclasses another one loses everything its superclass declares
+  when it is mounted in another API. That includes the superclass's
+  `http_basic` and other `auth` declarations, `before` callbacks, and
+  middleware added with `use`. Routes of the mounted subclass answer without
+  the authentication the superclass declares.
+
+  This is conditional. An application is affected only if an API inherits its
+  access control from a superclass and is then mounted in an API that does not
+  declare that control itself.
+
+  ### Impact
+
+  An application is affected if it declares authentication or another access
+  control in a base API, subclasses that API, and mounts the subclass in
+  another API that does not declare the same control. An unauthenticated
+  client then reaches the subclass's routes.
+
+  An application is not affected if the control is declared in the API that
+  mounts the subclass, in a `namespace` around the mount above the `mount`
+  line, or in the subclass itself.
+cvss_v3: 9.1
+unaffected_versions:
+  - "< 1.0.2"
+patched_versions:
+  - "~> 3.3.6"
+  - "~> 4.0.2"
+  - ">= 4.1.1"
+related:
+  url:
+    - https://github.com/ruby-grape/grape/security/advisories/GHSA-pq2j-qjjp-gqm4
+    - https://github.com/ruby-grape/grape/issues/1820
+    - https://github.com/ruby-grape/grape/pull/3111
+    - https://github.com/ruby-grape/grape/pull/3155
+    - https://github.com/ruby-grape/grape/pull/3160
+    - https://github.com/ruby-grape/grape/pull/3159
+    - https://github.com/ruby-grape/grape/pull/3167
+    - https://github.com/ruby-grape/grape/blob/v4.2.0/UPGRADING.md
+notes: |
+  - No CVE in the GHSA.
+  - cvss_v3 from GHSA.
+  - Not yet in the global GitHub Advisory Database.
+  - GHSA ranges: ">= 1.0.2, < 3.3.6", ">= 4.0.0, < 4.0.2",
+    ">= 4.1.0, < 4.1.1"; 4.2.0 also has the fix. The GHSA states
+    1.0.1 is not affected.
+  - The fix commits (c1259c6 #3111, 0b7f5c0 #3155) are first in
+    v4.2.0; the 3.3 backport (30aa394) is first in v3.3.6, the 4.0
+    backport (8b7f697) in v4.0.2, and the 4.1 backport (d1249fa)
+    in v4.1.1.

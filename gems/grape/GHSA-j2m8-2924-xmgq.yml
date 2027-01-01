@@ -1,0 +1,41 @@
+---
+gem: grape
+ghsa: j2m8-2924-xmgq
+url: https://github.com/ruby-grape/grape/security/advisories/GHSA-j2m8-2924-xmgq
+title: Grape ReDoS Vulnerability in HTTP Accept Header Parsing
+date: 2026-12-17
+description: |
+  ### Summary
+
+  Before 2.4.0, Grape's formatter middleware parsed the client-controlled
+  `Accept` header with a regular expression whose running time grows with the
+  square of the header's length. A single unauthenticated request with a large
+  `Accept` header costs seconds of CPU. The parse holds Ruby's global VM lock,
+  so it also starves the other threads of the process.
+
+  ### Impact
+
+  Denial of service (ReDoS). A remote, unauthenticated client sends requests
+  with a large `Accept` header to any route. Each one burns seconds of CPU and
+  slows every other thread of the worker, so a handful of concurrent requests
+  can tie up all the workers.
+
+  Every Grape release before 2.4.0 is affected, unless the API pins its format
+  with `format` or a proxy keeps request headers small. None of them is
+  supported any more: Grape supports 3.3 and later (see
+  [SECURITY.md](https://github.com/ruby-grape/grape/blob/master/SECURITY.md)),
+  and those releases are not affected.
+cvss_v3: 7.5
+patched_versions:
+  - ">= 2.4.0"
+related:
+  url:
+    - https://github.com/ruby-grape/grape/security/advisories/GHSA-j2m8-2924-xmgq
+    - https://github.com/ruby-grape/grape/pull/2548
+    - https://github.com/ruby-grape/grape/commit/2b35fede4088885efc741acfc04a1b7acf338b68
+notes: |
+  - No CVE in the GHSA.
+  - cvss_v3 from GHSA.
+  - Not yet in the global GitHub Advisory Database.
+  - Fix commit 2b35fed (#2548) is first in v2.4.0; v2.3.0 still has
+    `accept_into_mime_and_quality` in lib/grape/middleware/formatter.rb.
