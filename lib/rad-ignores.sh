@@ -389,3 +389,6 @@ rm -f gems/faye-websocket/CVE-2026-150129.yml
 
 # 12/28/2026: Use gems/gemirro/CVE-2017-16833.yml instead of new GHSA-662c-qr7c-c9f4 advisory.
 rm -f gems/gemirro/GHSA-662c-qr7c-c9f4.yml
+
+# 01/01/2027: sos-ruby: Python-based integration for Ruby
+# (Python/Not in Rubygem.org) https://github.com/advisories/GHSA-hmrh-786j-3x7q

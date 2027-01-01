@@ -1,5 +1,6 @@
 ---
 gem: rdoc
+cve: 2026-163762
 ghsa: f2h7-gh53-jh39
 url: https://github.com/ruby/rdoc/security/advisories/GHSA-f2h7-gh53-jh39
 title: The rdoc preview server lets other websites read the
@@ -34,15 +35,24 @@ description: |
   A fix is ready and reviewed: a Host allow-list (localhost, *.localhost and
   IP literals) and a `Cross-Origin-Resource-Policy: same-origin` header.
 cvss_v3: 5.3
+cvss_v4: 6.0
 unaffected_versions:
   - "< 8.0.0"
 patched_versions:
   - ">= 8.2.0"
 related:
+  ghsa:
+    - gfmq-7xwr-549g
   url:
+    - https://nvd.nist.gov/vuln/detail/CVE-2026-163762
     - https://rubygems.org/gems/rdoc/versions/8.2.0
     - https://github.com/ruby/rdoc/releases/tag/v8.2.0
+    - https://github.com/ruby/rdoc/commit/ebfb6aa4715632f52897763e4c57bfb9324f9263
+    - https://github.com/ruby/rdoc/blob/v8.1.0/lib/rdoc/server.rb#L178-L180
+    - https://www.vulncheck.com/advisories/CVE-2026-163762
     - https://github.com/ruby/rdoc/security/advisories/GHSA-f2h7-gh53-jh39
 notes: |
-  - No CVE from GHSA URL.
+  - Used duplicate's CVE in this advisory.
   - cvss_v3 from GHSA URL.
+  - cvss_v4 from nvd.nist.gov URL.
+  - GHSA-gfmq-7xwr-549g is duplicate of GHSA-f2h7-gh53-jh39.

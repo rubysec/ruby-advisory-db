@@ -1,5 +1,6 @@
 ---
 gem: rdoc
+cve: 2026-163743
 ghsa: r7hm-9qmr-qfh4
 url: https://github.com/ruby/rdoc/security/advisories/GHSA-r7hm-9qmr-qfh4
 title: Path traversal in the ri documentation server on Windows
@@ -32,15 +33,25 @@ description: |
   A fix is ready and reviewed. It rejects backslashes and NUL bytes in the
   path and serves only files inside the template directory.
 cvss_v3: 5.9
+cvss_v4: 8.7
 unaffected_versions:
   - "< 4.0.0"
 patched_versions:
   - ">= 8.2.0"
 related:
+  ghsa:
+    - vqwx-6jqq-vrfp
   url:
+    - https://nvd.nist.gov/vuln/detail/CVE-2026-163743
     - https://rubygems.org/gems/rdoc/versions/8.2.0
     - https://github.com/ruby/rdoc/releases/tag/v8.2.0
+    - https://github.com/ruby/rdoc/blob/v8.1.0/lib/rdoc/ri/driver.rb#L1529
+    - https://github.com/ruby/rdoc/blob/v8.1.0/lib/rdoc/ri/servlet.rb#L102-L109
+    - https://github.com/ruby/rdoc/commit/2d2163bb24d8e3f52050b28610b6b6fab748de3f
+    - https://www.vulncheck.com/advisories/CVE-2026-163743
     - https://github.com/ruby/rdoc/security/advisories/GHSA-r7hm-9qmr-qfh4
 notes: |
-  - No CVE from GHSA URL.
-  - cvss_v3 from GHSA URL.
+  - cvss_v3 from this GHSA URL.
+  - Used duplicate's CVE in this advisory.
+  - NOTE: GHSA-r7hm-9qmr-qfh4 is a duplicate of GHSA-vqwx-6jqq-vrfp.
+    - Different cvss_v3 from duplicate: 7.5
