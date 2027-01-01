@@ -1,0 +1,49 @@
+---
+gem: rubyzip
+ghsa: 9xw7-rf29-fwjf
+url: https://github.com/rubyzip/rubyzip/security/advisories/GHSA-9xw7-rf29-fwjf
+title: 'rubyzip overlapping central-directory entries bypass
+  validate_entry_sizes aggregate bound: 55 KB archive expands to 1 GiB'
+date: 2026-12-27
+description: |
+  ## Summary
+
+  In rubyzip 3.9.0 (latest, with `Zip.validate_entry_sizes=true`, the
+  default), each entry is checked against its own declared size, but nothing
+  checks that central-directory entries point at distinct local headers, and
+  there is no aggregate expansion bound. A crafted archive with one small
+  compressed entry (1 MiB of zeros, ~1 KB compressed) and many
+  central-directory entries all pointing at that same local-header offset is
+  inflated once per central-directory entry, in both the read path
+  (`Entry#get_input_stream.read` / `Zip::File#read`) and the extract path
+  (`Entry#extract`). A 54,981-byte archive expands to 1,048,576,000 bytes
+  (~19,072x), and larger entry counts exhaust heap/disk. Every entry
+  individually declares an honest, modest 1 MiB, so a caller following the
+  README pattern of checking `entry.size` before reading is not protected in
+  aggregate.
+
+  This is distinct from GHSA-fmhr-2h97-2qjq (a single entry declaring a fake
+  small size while inflating larger, fixed in 3.9.0: that case is now
+  correctly rejected with `Zip::EntrySizeError`) and from GHSA-8r6w-687c-6m4x
+  (extra-field copies allocated when the archive is opened, before any entry
+  is read). Here the expansion happens on read/extract of honestly-declared
+  entries that share one compressed stream.
+cvss_v3: 7.5
+patched_versions:
+  - ">= 3.10.0"
+related:
+  url:
+    - https://rubygems.org/gems/rubyzip/versions/3.10.0
+    - https://github.com/rubyzip/rubyzip/security/advisories/GHSA-9xw7-rf29-fwjf
+    - https://github.com/rubyzip/rubyzip/commit/b1ea91526c9192c16708547c73b2805dca2f6b18
+    - https://github.com/rubyzip/rubyzip/blob/v3.10.0/Changelog.md
+    - https://github.com/rubyzip/rubyzip/security/advisories/GHSA-fmhr-2h97-2qjq
+    - https://github.com/rubyzip/rubyzip/security/advisories/GHSA-8r6w-687c-6m4x
+notes: |
+  - No CVE in advisory.
+  - cvss_v3 from GHSA URL.
+  - Not yet in the global GitHub Advisory Database.
+  - Fix b1ea915 ("Reject archives with overlapping local entries",
+    2026-12-27) is in the v3.10.0 tag and not in v3.9.0.
+  - GHSA range is "<= 3.9.0"; no published prerelease sorts between
+    3.9.0 and 3.10.0.

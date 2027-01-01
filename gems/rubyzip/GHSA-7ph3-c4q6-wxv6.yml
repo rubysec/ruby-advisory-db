@@ -1,0 +1,64 @@
+---
+gem: rubyzip
+ghsa: 7ph3-c4q6-wxv6
+url: https://github.com/rubyzip/rubyzip/security/advisories/GHSA-7ph3-c4q6-wxv6
+title: 'Two Local File Header vs Central Directory Mismatch Bugs
+  (`Zip::File#read`, `get_input_stream`, and `extract_all`)'
+date: 2026-12-27
+description: |
+  ### Summary
+
+  Found by differential fuzzing:
+
+  When opening an archive with `Zip::File`, `rubyzip` parses the authoritative
+  Central Directory (`PK\x01\x02`, PKWARE APPNOTE §4.3.12) up front and
+  attaches it as `@complete_entry` when constructing `Zip::InputStream`
+  (`lib/zip/entry.rb:697`). However, `Zip::InputStream` only consults
+  `@complete_entry` as a fallback for zeroed bit-3 streaming entries —
+  otherwise it trusts the Local File Header (`PK\x03\x04`) and skips CRC32
+  verification on unencrypted entries.
+
+  This single root cause produces **two distinct interpretation conflicts**
+  against Central-Directory-trusting parsers (Python `zipfile` and Go
+  `archive/zip`):
+
+  1. **Finding 1 — Size / trailing-data mismatch (`Zip::File#read` &
+     `get_input_stream`):** `rubyzip` reads past the Central Directory's
+     `size`, allowing arbitrary extra bytes to be appended to an entry
+     (including turning an entry that Python and Go read as **0 bytes** into
+     arbitrary content in `rubyzip`). On `extract` / `extract_all` (default
+     `Zip.validate_entry_sizes = true`), `rubyzip` raises
+     `Zip::EntrySizeError`, **but leaves the oversized file on disk** before
+     raising.
+  2. **Finding 2 — Compression-method mismatch (`Zip::File#read`,
+     `get_input_stream`, *and* default `extract` / `extract_all`):** With LFH
+     `method=8` (Deflate) and CD `method=0` (Stored), Python and Go return the
+     **raw binary deflated bytes** (valid CRC32, no error), while `rubyzip`
+     inflates and returns the plaintext — **silently passing default
+     `extract_all`** whenever `inflated.bytesize <= compressed.bytesize`, and
+     with no expansion-ratio limit on `Zip::File#read` / `get_input_stream`.
+
+  ### Impact
+
+  If a ruby service relies on a service written in golang or python to filter
+  the contents of zip files for security purposes, malicious content could be
+  smuggled past the protective service and unzipped by the ruby service.
+cvss_v3: 3.7
+patched_versions:
+  - ">= 3.10.0"
+related:
+  url:
+    - https://rubygems.org/gems/rubyzip/versions/3.10.0
+    - https://github.com/rubyzip/rubyzip/security/advisories/GHSA-7ph3-c4q6-wxv6
+    - https://github.com/rubyzip/rubyzip/commit/e5b15cff033a522fd67f77e74c7415d27f451959
+    - https://github.com/rubyzip/rubyzip/commit/3664509b1c1f5f50f469e9ce2fbb25d2a6042317
+    - https://github.com/rubyzip/rubyzip/blob/v3.10.0/Changelog.md
+notes: |
+  - No CVE in advisory.
+  - cvss_v3 from GHSA URL.
+  - Not yet in the global GitHub Advisory Database.
+  - GHSA range is "<=3.9.0".
+  - Fixes e5b15cf ("Never read an entry's data past its compressed
+    size") and 3664509 ("Read entries as the central directory
+    describes them, and check CRCs"), both 2026-12-27, are in the
+    v3.10.0 tag and not in v3.9.0.

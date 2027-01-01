@@ -1,0 +1,61 @@
+---
+gem: rubyzip
+ghsa: 2q97-wv66-5rjg
+url: https://github.com/rubyzip/rubyzip/security/advisories/GHSA-2q97-wv66-5rjg
+title: 'CPU exhaustion: rubyzip parses local extra fields shared by many
+  entries again for each entry'
+date: 2026-12-27
+description: |
+  ## Summary
+
+  A small crafted ZIP makes rubyzip parse the same local extra field bytes
+  again for each entry, so reading the archive takes CPU time far out of
+  proportion to its size. I found two paths to this, each with its own cause:
+
+  - Path A, `Zip::InputStream`: a `get_next_entry` loop on a 65,568-byte file
+    took 9.7 to 14.0 s of CPU in three runs on 3.9.0. A plain 65,520-byte file
+    with the same 840 entries took 0.02 s.
+  - Path B, `Zip::File`: reading each of the 1,000 empty entries of a
+    116,605-byte file took 26.7 to 38.3 s in three runs on 3.9.0. A plain
+    archive with 1,000 entries took 0.05 s or less.
+
+  The time grows linearly with the number of entries that are read, and the
+  loop ends. I do not claim memory growth, a crash or data disclosure.
+
+  Path B is a gap in the overlap check that 3.7.1 added for
+  GHSA-8r6w-687c-6m4x (commit 7d39cce). That advisory was about memory used
+  when an archive is opened, while path B costs CPU time when the entries are
+  read. Path A does not pass through `CentralDirectory`, the class that commit
+  changed.
+
+  ## Impact
+
+  This affects availability. The attacker supplies a ZIP file to an
+  application that loops over the entries of a `Zip::InputStream` (path A), or
+  that reads or extracts the entries of a `Zip::File` (path B). No option has
+  to be changed. Opening the 1,000-entry path B file took 0.02 s or less, and
+  opening it and reading one named entry took 0.04 s or less, so an
+  application that opens the archive or reads a single named entry is not
+  slowed down noticeably. The path A file has no central directory, and I did
+  not test it against an application that opens it with `Zip::File` first.
+cvss_v3: 5.3
+patched_versions:
+  - ">= 3.10.0"
+related:
+  url:
+    - https://rubygems.org/gems/rubyzip/versions/3.10.0
+    - https://github.com/rubyzip/rubyzip/security/advisories/GHSA-2q97-wv66-5rjg
+    - https://github.com/rubyzip/rubyzip/commit/14beacf038e5f1603878664236c9a14bb432c92b
+    - https://github.com/rubyzip/rubyzip/commit/b1ea91526c9192c16708547c73b2805dca2f6b18
+    - https://github.com/rubyzip/rubyzip/blob/v3.10.0/Changelog.md
+    - https://github.com/rubyzip/rubyzip/security/advisories/GHSA-8r6w-687c-6m4x
+notes: |
+  - No CVE in advisory.
+  - cvss_v3 from GHSA URL.
+  - Not yet in the global GitHub Advisory Database.
+  - GHSA range is ">= 1.3.0, <= 3.9.0" because the reporter did not
+    run 1.1.0 to 1.2.4, not because those releases are safe. In review,
+    the `Zip::InputStream` path also took seconds of CPU on 1.2.0 and
+    1.2.4, so no unaffected_versions is set.
+  - Fixes 14beacf (InputStream path) and b1ea915 (File path), both
+    2026-12-27, are in the v3.10.0 tag and not in v3.9.0.
