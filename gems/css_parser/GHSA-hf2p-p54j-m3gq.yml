@@ -1,0 +1,65 @@
+---
+gem: css_parser
+ghsa: hf2p-p54j-m3gq
+url: https://github.com/premailer/css_parser/security/advisories/GHSA-hf2p-p54j-m3gq
+title: The `@import` base_dir containment (GHSA-w3mx-4vv9-hjpg fix) can be
+  escaped through a symlink inside base_dir — arbitrary local-file read
+  outside the import root
+date: 2026-12-25
+description: |
+  ### Summary
+
+  The fix for GHSA-w3mx-4vv9-hjpg (commit 421485b, shipped in v3.3.0) contains
+  `@import`-sourced `load_file!` calls within the import root, but the check
+  in `CssParser::Parser#load_file!` (`lib/css_parser/parser.rb`) is purely
+  lexical: it uses `File.expand_path` and a string prefix check against the
+  root, with no `File.realpath` resolution anywhere. A symlink located inside
+  the `base_dir` tree that points outside it therefore passes containment, and
+  `File.read` follows it.
+
+  ## Impact
+
+  Attacker-influenced CSS parsed with `base_dir` set (the Premailer local-file
+  input scenario from GHSA-w3mx-4vv9-hjpg) can read files outside the import
+  root via `@import "link.css"` (symlink file) or `@import "linkdir/secret.css"`
+  (symlink directory); the content is merged into the
+  ruleset and surfaced to the consumer, exactly as in the original advisory.
+  This breaks the invariant stated in `test/test_css_parser_import_lfi.rb`: an
+  @import whose resolved path escapes the import root is refused.
+
+  Precondition:
+
+  A symlink inside the base_dir tree pointing outside it —
+  common in deployed asset trees (Capistrano-style shared directories, linked
+  asset folders).
+
+  As with GHSA-w3mx-4vv9-hjpg, disclosure is of CSS-parseable
+  content merged into the output.
+
+  Verified on latest stable v3.6.0 (commit 0694b93); containment was
+  introduced in v3.3.0, so v3.3.0–v3.6.0 are affected.
+
+  ## Suggested fix
+
+  Resolve the real path before the containment check for `@import`-sourced
+  loads (and compare against the real path of the root), e.g. use
+  `File.realpath` when the file exists, refusing if the real path escapes
+  `File.realpath(root)`. Keep direct `load_file!` callers unaffected, as
+  today.
+
+  Credit: Aditay Kumar (Aditya Sunny)
+cvss_v3: 5.3
+unaffected_versions:
+  - "< 3.6.0"
+patched_versions:
+  - ">= 3.7.0"
+related:
+  url:
+    - https://rubygems.org/gems/css_parser/versions/3.7.0
+    - https://github.com/premailer/css_parser/blob/master/CHANGELOG.md#version-370
+    - https://github.com/premailer/css_parser/compare/v3.6.0...v3.7.0
+    - https://github.com/premailer/css_parser/security/advisories/GHSA-hf2p-p54j-m3gq
+notes: |
+  - No CVE from GHSA URL.
+  - cvss_v3 from GHSA URL.
+  - GHSA URL's "Affected versions" was "<= 3.6.0"?
